@@ -5,7 +5,7 @@
 #
 # Native AOT can't cross-OS-compile, so each OS's package is built where it can be:
 #   osx-arm64   native AOT on this Mac
-#   linux-x64   native AOT inside the official 10.0-noble-aot Linux container (needs Docker)
+#   linux-x64   native AOT inside the official 11.0-azurelinux3.0-aot Linux container (needs Docker)
 #   linux-arm64 native AOT inside that container (arm64)
 #   any         portable CoreCLR fallback — Windows, Intel Mac, Alpine, anything unbuilt
 #   pointer     RID-agnostic package that selects the right sub-package at install time
@@ -14,14 +14,18 @@
 #   scripts/pack.sh [version]      # build packages into ./nupkgs (version optional)
 #   NUGET_KEY=xxx scripts/pack.sh 0.2.0   # build, then push in the correct order
 #
-# Requires: .NET SDK 10+; Docker (optional — without it, Linux users use the `any` fallback).
+# Requires: the .NET SDK global.json names (11.0.100 or a later feature band); Docker (optional —
+# without it, Linux users use the `any` fallback).
 # Portable to the macOS-default bash 3.2 (COMMON is never an empty array, so `set -u` is safe).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROJ="src/DotCov.Tool/DotCov.Tool.csproj"
 OUT="nupkgs"
-IMG="mcr.microsoft.com/dotnet/sdk:10.0-noble-aot"
+# .NET 11 has no Ubuntu 24.04 (noble) SDK image; its Ubuntu images are 26.04 (MCR tag list,
+# 2026-12-05). Azure Linux 3.0 ships glibc 2.38 (its 3.0 glibc.spec), below the 2.39 of the
+# Ubuntu 24.04 runners that build the release packages, so these binaries need no newer glibc.
+IMG="mcr.microsoft.com/dotnet/sdk:11.0-azurelinux3.0-aot"
 SRC="${NUGET_SOURCE:-https://api.nuget.org/v3/index.json}"
 VERSION="${1:-}"
 

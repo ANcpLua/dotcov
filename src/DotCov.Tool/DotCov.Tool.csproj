@@ -11,12 +11,18 @@
          analyzers on at build, so AOT-safety stays compiler-enforced via TreatWarningsAsErrors.
 
          Native AOT can't cross-OS-compile, so packages are built per RID by scripts/pack.sh:
-         osx-arm64 natively on a Mac, linux-* in the 10.0-noble-aot container, and a portable
+         osx-arm64 natively on a Mac, linux-* in the 11.0-azurelinux3.0-aot container, and a portable
          CoreCLR `any` fallback for every other platform (Windows, Intel Mac, linux-musl, …).
          `dotnet tool install` transparently picks the native package when one matches the
          user's platform, else the `any` fallback — so an install never fails on an unbuilt RID. -->
     <PublishAot>true</PublishAot>
     <ToolPackageRuntimeIdentifiers>osx-arm64;linux-x64;linux-arm64;any</ToolPackageRuntimeIdentifiers>
+    <!-- A pack without -r makes only the pointer, as the page above describes for PublishAot tools;
+         each RID package has its own `dotnet pack -r`. SDK 11.0.100 would also pack the host's AOT
+         RIDs from it, and with none of them listed (the badge-action job packs only `any`) it packs
+         this project again with an empty RuntimeIdentifier: MSB4006 (measured 2026-12-05). With -r
+         the SDK's default holds, so RID packages keep their suffixed ID and DotnetToolRidPackage type. -->
+    <CreateRidSpecificToolPackages Condition="'$(RuntimeIdentifier)' == ''">false</CreateRidSpecificToolPackages>
     <Description>dotnet global tool that turns Cobertura XML into a build decision: coverage tables, markdown job summaries, JSON, report diffs, per-method CRAP risk, and CI gating by exit code.</Description>
     <PackageTags>$(PackageTags);ci;dotnet-tool;cli;crap</PackageTags>
   </PropertyGroup>

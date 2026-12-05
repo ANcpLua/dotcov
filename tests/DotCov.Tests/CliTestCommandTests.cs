@@ -119,6 +119,20 @@ public sealed class CliTestCommandTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task WithoutDotnetHostPath_StartsTheDotnetOnPath(string? hostPath)
+    {
+        var cancellationToken = testContext.CancellationToken;
+        // Unset or empty, DOTNET_HOST_PATH names no dotnet. Each run sets it explicitly: the test
+        // host's own value depends on the SDK running the suite (11.0.100 sets it, 10.0.404 did not).
+        var run = await Dotcov(_ws.Root, new Dictionary<string, string?> { ["DOTNET_HOST_PATH"] = hostPath }, cancellationToken, "test", "missing.csproj", "--min-line", "80");
+        Assert.StartsWith("> dotnet test missing.csproj --results-directory ", run.StdOut);
+        AssertNotEvaluated(run);
+    }
+
+    [TestMethod]
     [Timeout(60_000, CooperativeCancellation = true)]
     public async Task DotnetThatCannotStart_IsAnError()
     {

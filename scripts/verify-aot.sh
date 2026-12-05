@@ -10,7 +10,7 @@
 #   RID defaults to the host runtime identifier (e.g. osx-arm64, linux-x64).
 #   Native AOT cannot cross-compile OSes, so build each OS's package on that OS.
 #
-# Requires: .NET SDK 10+, and the native toolchain (clang/objcopy) for the target RID.
+# Requires: the .NET SDK global.json names, and the native toolchain (clang/objcopy) for the target RID.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

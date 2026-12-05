@@ -1,8 +1,9 @@
 # Tests, coverage, and Fallout
 
-The suite uses **MSTest 4.5.1** on **Microsoft.Testing.Platform**, selected by
-`global.json`. .NET SDK 10 accepts native platform options directly after
-`dotnet test`; no additional `--` separator is required.
+The suite uses **MSTest** (version in `Directory.Packages.props`) on
+**Microsoft.Testing.Platform**, selected by `global.json`. The .NET SDK (10 and
+later) accepts native platform options directly after `dotnet test`; no
+additional `--` separator is required.
 
 ## Commands
 
