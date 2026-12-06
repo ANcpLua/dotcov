@@ -8,7 +8,7 @@ description: >-
 
 # DotCov CI workflows
 
-1. Read the affected workflow and [Fallout commands](../../../src/DotCov.Fallout/AGENTS.md).
+1. Read the affected workflow and [Fallout commands](../../../src/DotCov.Fallout/CLAUDE.md).
    [nuget-publish.yml](../../../.github/workflows/nuget-publish.yml),
    [Dependabot configuration](../../../.github/dependabot.yml),
    [auto-merge](../../../.github/workflows/dependabot-auto-merge.yml), and the
@@ -36,7 +36,7 @@ description: >-
      `verify-published` repeats it through the public native tool. Preserve original
      child failures, existing startup hooks and exact raw branch counts.
 
-3. Preserve the measurement contract in the [test guide](../../../tests/AGENTS.md)
+3. Preserve the measurement contract in the [test guide](../../../tests/CLAUDE.md)
    and [build wrapper](../../../build/Build.cs): native MTP with coverlet.MTP,
    enabled by `-p:Coverage=true`, and 100% line and branch thresholds with every
    `src` project, including `DotCov.CoverageHook`, measured. Missing reports or

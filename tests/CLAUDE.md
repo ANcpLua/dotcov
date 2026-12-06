@@ -7,7 +7,7 @@ additional `--` separator is required.
 
 ## Commands
 
-Use the [Fallout targets](../src/DotCov.Fallout/AGENTS.md) for routine verification.
+Use the [Fallout targets](../src/DotCov.Fallout/CLAUDE.md) for routine verification.
 Direct runner commands are available for discovery and focused diagnostics:
 
 ```sh

@@ -34,7 +34,7 @@ description: >-
    the version pointers and that the notes file exists; it does not validate the
    notes' content or package summary. For tag releases, missing notes fail the
    GitHub Release job after NuGet publication, so include them before tagging.
-3. Use the [Fallout verification targets](../../../src/DotCov.Fallout/AGENTS.md)
+3. Use the [Fallout verification targets](../../../src/DotCov.Fallout/CLAUDE.md)
    for changed behavior. After `dotnet tool restore`, the focused version check is
    `fallout Test --filter 'FullyQualifiedName~DotCov.Tests.ReleaseVersionTests'`. Tests already compile the
    changed code; do not add a separate build. Keep the full CI release dependencies
