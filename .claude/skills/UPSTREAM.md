@@ -32,6 +32,6 @@ The existing behavioral-review skill is not derived from these upstream files.
 ## Validation
 
 Both adapted skills passed frontmatter validation and local-link checks.
-The root `AGENTS.md` (now `CLAUDE.md`) remained under 200 words. This checks packaging and references,
+The root `CLAUDE.md` remained under 200 words. This checks packaging and references,
 not automatic invocation or agent performance. No CI workflow, release, or .NET
 test run was executed for this documentation-only adaptation.

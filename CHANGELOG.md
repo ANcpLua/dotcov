@@ -614,7 +614,7 @@ Fixed (numbers):
 Also: `dotcov --version` prints three components (`3.0.0`); `RejectUnusedArguments` split into
 `UnknownOption`/`RejectInvalidValues` so the repo's own CRAP gate stays at or below 30; CI's
 consumer and README-badge jobs pass `--probe-sources` (itsdangerous declares two roots);
-`tests/AGENTS.md` documents the native runner.
+`tests/CLAUDE.md` documents the native runner.
 
 Verified:
 - `fallout Coverage`: 100% lines and branches; full suite green. Each A-fix's regression test

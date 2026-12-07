@@ -11,10 +11,10 @@ For test isolation, measurement or runner diagnostics, read the
 
 ## Skills
 
-- Code reviews: load [$behavioral-review](.agents/skills/behavioral-review/SKILL.md).
+- Code reviews: load the [behavioral-review](.claude/skills/behavioral-review/SKILL.md) skill.
   Project commands stay in this file, not in the reusable skill.
-- Workflow edits: use [$dotcov-ci-workflows](.agents/skills/dotcov-ci-workflows/SKILL.md).
-- Release preparation or publication: use [$dotcov-release](.agents/skills/dotcov-release/SKILL.md).
+- Workflow edits: use the [dotcov-ci-workflows](.claude/skills/dotcov-ci-workflows/SKILL.md) skill.
+- Release preparation or publication: use the [dotcov-release](.claude/skills/dotcov-release/SKILL.md) skill.
 
 ## Code Review Rules
 
