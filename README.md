@@ -16,25 +16,39 @@ dotnet tool install -g DotCov.Tool
 Run the tests and gate them in one step (.NET):
 
 ```bash
-dotcov test --min-line 90 --min-branch 80
+dotcov test --min-line 90 --min-branch 80 --exclude-test-code
 ```
+
+`dotcov test` measures with Microsoft Code Coverage, which also counts the test project's own
+lines; `--exclude-test-code` leaves them out, so the tests do not raise the rates.
 
 Or gate a report you already have (.NET, TypeScript, Python, anything that writes Cobertura):
 
 ```bash
-dotcov check TestResults/ --min-line 90 --min-branch 80
+dotcov check TestResults/ --min-line 90 --min-branch 80 --exclude-test-code
 ```
 
 ```
-FAIL: line 81.8% (min 90%), branch 50.0% (min 80%) - line and branch coverage below threshold
+FAIL: line 73.3% (min 90%), branch 40.0% (min 80%) - line and branch coverage below threshold
 files below line or branch threshold:
-  src/Orders.cs  77.7% lines  33.3% branches
-    uncovered 14-15 · branches 12 (1/2), 18 (1/4)
+  …/src/Shop/Orders.cs  71.4% lines  40.0% branches
+    uncovered 8,12,20-21 · branches 7 (1/2), 11 (2/4), 17 (1/4)
+exclusion rules: .Tests/, .Tests\, TestSupport/, TestSupport\, /TestFixtures/, \TestFixtures\
+excluded 1 files:
+  …/tests/Shop.Tests/OrdersTests.cs
 ```
 
 The first line is the verdict, and the exit code says the same: `0` pass, `1` fail. Below it,
 every file under a threshold, worst first, with the lines no test runs and the branches only
-partly taken. Add tests for those lines, run the command again, repeat until it passes.
+partly taken, then what the exclusion left out. Add tests for those lines, run the command
+again, repeat until it passes. Paths appear as the coverage tool recorded them, joined to the
+report's `<source>` root when it has one: absolute with Microsoft Code Coverage and Coverlet,
+shortened to `…/` in these examples.
+
+`check` merges every report under the directory, earlier runs included: after three
+`dotcov test` runs, `check TestResults/` gates the three together, and a line that only a
+deleted test covered still counts. `dotcov test` gates only its own run and names it on stderr
+(`reports: TestResults/<run>`); pass that directory to `check`, or empty `TestResults/` first.
 
 Thresholds are required: pass `--min-line`, `--min-branch`, or both (0 to 100). A dimension you
 leave out is not checked.
@@ -51,19 +65,26 @@ dotcov is built to be driven by a coding agent:
   queue:
 
   ```bash
-  dotcov check TestResults/ --min-line 90 --format json
+  dotcov check TestResults/ --min-line 90 --min-branch 80 --exclude-test-code --format json
   ```
 
   ```json
   "gate": {
     "outcome": "fail", "exitCode": 1,
-    "reason": "FAIL: line 81.8% (min 90%), branch 50.0% (min 80%) - line and branch coverage below threshold",
+    "reason": "FAIL: line 73.3% (min 90%), branch 40.0% (min 80%) - line and branch coverage below threshold",
+    "line": { "rate": 73.33, "min": 90 }, "branch": { "rate": 40, "min": 80 },
     "offenders": [
-      { "path": "src/Orders.cs", "lineRate": 77.77, "branchRate": 33.33, "uncovered": "14-15",
-        "partialBranches": [ { "line": 12, "covered": 1, "total": 2 } ] }
-    ]
+      { "path": "…/src/Shop/Orders.cs", "lineRate": 71.42, "branchRate": 40, "uncovered": "8,12,20-21",
+        "partialBranches": [ { "line": 7, "covered": 1, "total": 2 }, { "line": 11, "covered": 2, "total": 4 },
+                             { "line": 17, "covered": 1, "total": 4 } ] }
+    ],
+    "moreOffenders": 0
   }
   ```
+
+- **Percentages.** Text shows one decimal and JSON two. A rate below its minimum is cut
+  rather than rounded, so a failing rate never reads as the minimum it missed: 10 of 14 lines
+  (71.428…%) read `71.4%` and `71.42` above; every other rate is rounded.
 
 - **Few tokens.** Uncovered lines are ranges (`"14-15,21"`), `--top N` caps the list (default 20)
   and says how many more there are, and `--no-color` (accepted by every command that reads a
@@ -115,21 +136,27 @@ counts. Conflicting condition identities within one owner produce a warning.
 ## Risky methods: `crap`
 
 ```bash
-dotcov crap TestResults/ --max-crap 30
+dotcov crap TestResults/ --max-crap 30 --exclude-test-code
 ```
 
 ```
-Method              Comp     Cov %      CRAP  Location
-------------------------------------------------------
-App.Orders.Place       6     66.7%       7.4  src/Orders.cs:12
-App.Orders.Cancel      3    100.0%       3.0  src/Orders.cs:30
+Method               Comp     Cov %      CRAP  Location
+-------------------------------------------------------
+Shop.Orders.Place       6     75.0%       6.6  …/src/Shop/Orders.cs:6
+Shop.Orders.Cancel      4     66.7%       4.6  …/src/Shop/Orders.cs:17
+Shop.Money.Round        1    100.0%       1.0  …/src/Shop/Money.cs:5
+-------------------------------------------------------
+PASS: worst CRAP 6.6 (max 30) - all 3 methods at or below threshold
+exclusion rules: .Tests/, .Tests\, TestSupport/, TestSupport\, /TestFixtures/, \TestFixtures\
+excluded 1 files:
+  …/tests/Shop.Tests/OrdersTests.cs
 ```
 
 A fully covered method scores its complexity, so a high score on covered code means split it,
-not test it. `crap` is for .NET: Coverlet embeds complexity in its report, and for other .NET
-emitters `--metrics <file>` from `dotnet msbuild /t:Metrics` supplies it. Istanbul (Vitest, c8,
-Jest) and coverage.py write none, so `crap` answers `NODATA` for their reports; gate them with
-`check`. Every method must be scored: one the gate cannot score makes it `NODATA`, never a pass.
+not test it. `crap` is for .NET: Coverlet and Microsoft Code Coverage (which `dotcov test`
+runs) embed complexity in their reports, and for other .NET emitters `--metrics <file>` from
+`dotnet msbuild /t:Metrics` supplies it. Istanbul (Vitest, c8, Jest) and coverage.py write
+none, so `crap` answers `NODATA` for their reports; gate them with `check`. Every method must be scored: one the gate cannot score makes it `NODATA`, never a pass.
 
 ## Other languages
 

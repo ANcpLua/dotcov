@@ -12,19 +12,29 @@ dotnet tool install -g DotCov.Tool
 ## Quick start
 
 ```bash
-dotcov test --min-line 90 --min-branch 80                 # .NET: run the tests, then gate them
-dotcov check TestResults/ --min-line 90 --min-branch 80   # any Cobertura report
+# .NET: run the tests, then gate them
+dotcov test --min-line 90 --min-branch 80 --exclude-test-code
+# any Cobertura report
+dotcov check TestResults/ --min-line 90 --min-branch 80 --exclude-test-code
 ```
 
 ```
-FAIL: line 81.8% (min 90%), branch 50.0% (min 80%) - line and branch coverage below threshold
+FAIL: line 73.3% (min 90%), branch 40.0% (min 80%) - line and branch coverage below threshold
 files below line or branch threshold:
-  src/Orders.cs  77.7% lines  33.3% branches
-    uncovered 14-15 · branches 12 (1/2), 18 (1/4)
+  …/src/Shop/Orders.cs  71.4% lines  40.0% branches
+    uncovered 8,12,20-21 · branches 7 (1/2), 11 (2/4), 17 (1/4)
+exclusion rules: .Tests/, .Tests\, TestSupport/, TestSupport\, /TestFixtures/, \TestFixtures\
+excluded 1 files:
+  …/tests/Shop.Tests/OrdersTests.cs
 ```
 
 The verdict is the first stderr line and matches the exit code. Below it is every file under a
-threshold, worst first, with the lines no test runs and the branches only partly taken.
+threshold, worst first, with the lines no test runs and the branches only partly taken, then
+what the exclusion left out. `dotcov test` measures with Microsoft Code Coverage, which also
+counts the test project; `--exclude-test-code` leaves it out. Paths appear as the coverage tool
+recorded them, joined to the report's `<source>` root: absolute with Microsoft Code Coverage and
+Coverlet, shortened to `…/` here. `check` merges every report under the directory, earlier runs included; `dotcov test`
+gates only its own run, `TestResults/<run>`.
 
 ## For agents
 
@@ -82,8 +92,9 @@ the collector from `Microsoft.NET.Test.Sdk`.
 
 `crap` scores every method `comp² · (1 − cov)³ + comp`, worst first, with each method's
 `file:line`. A fully covered method scores its complexity, so a high score on covered code means
-split it, not test it. `crap` is for .NET: Coverlet embeds complexity in its report, and for
-other .NET emitters `--metrics` from `dotnet msbuild /t:Metrics`
+split it, not test it. `crap` is for .NET: Coverlet and Microsoft Code Coverage (which
+`dotcov test` runs) embed complexity in their reports, and for other .NET emitters `--metrics`
+from `dotnet msbuild /t:Metrics`
 ([Microsoft.CodeAnalysis.Metrics](https://www.nuget.org/packages/Microsoft.CodeAnalysis.Metrics))
 supplies it. Istanbul (Vitest, c8, Jest) and coverage.py write none; gate their reports with `check`.
 Every method must be scored: one without complexity or lines makes the gate `NODATA`, and so
@@ -111,7 +122,9 @@ does a metrics member no covered method matches.
 
 A command rejects an option it does not take, `--name=value`, and a second path; it never
 ignores one. An active exclusion is listed on stderr and in the JSON as `excluded` and
-`exclusionRules`. Percentages read `62.0%` on every host.
+`exclusionRules`. Percentages read `62.0%` on every host: one decimal in text, two in JSON. A
+rate below its minimum is cut rather than rounded, so a failing rate never reads as the minimum
+it missed; every other rate is rounded.
 
 ## Also in this family
 
