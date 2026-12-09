@@ -2,6 +2,14 @@
 
 Release entries are newest first; historical task entries retain their original order.
 
+## 4.8.0 — 2026-12-09
+
+- Build with the .NET 11 SDK: `global.json` pins 11.0.100 with `rollForward` `latestFeature`. The packages still target `net10.0`.
+- Update ANcpLua.Analyzers from 2.1.8 to 3.0.1, MSTest from 4.5.1 to 4.5.3, coverlet.MTP from 10.1.0 to 10.1.1 and Fallout from 10.4.0 to 10.5.0; the build stays warning-free under `TreatWarningsAsErrors`.
+- `DotCov.Tool` packs only the tool pointer when no runtime identifier is given (`CreateRidSpecificToolPackages` is `false` there); SDK 11.0.100 otherwise fails that pack with MSB4006.
+- CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged; the 100% line and branch gates still pass.
+- Full notes: [4.8.0](docs/releases/4.8.0.md).
+
 ## 4.7.1 — 2026-10-19
 
 - Pin the .NET SDK to 10.0.402 in `global.json`.

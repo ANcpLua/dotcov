@@ -12,7 +12,7 @@
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->
   <PropertyGroup>
-    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.7.1</VersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.0</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">local</VersionSuffix>
     <Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
     <Version Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
@@ -29,9 +29,9 @@
     <!-- The release's contract changes first, then the fixes with the direction each number moves;
          docs/releases/$(VersionPrefix).md holds the full notes. -->
     <PackageReleaseNotes>
-DotCov 4.7.1 is a toolchain maintenance release: it builds with .NET SDK 10.0.402 and ANcpLua.Analyzers 2.1.8.
-The test project drops the redundant VSTest bridge property; global.json already selects Microsoft.Testing.Platform.
-CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.7.0.
+DotCov 4.8.0 is a toolchain maintenance release: it builds with the .NET 11 SDK (global.json pins 11.0.100, rollForward latestFeature) and ANcpLua.Analyzers 3.0.1.
+DotCov.Tool packs only the tool pointer when no runtime identifier is given, which SDK 11.0.100 needs. The packages still target net10.0.
+CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.7.1.
 Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionPrefix).md
     </PackageReleaseNotes>
   </PropertyGroup>
