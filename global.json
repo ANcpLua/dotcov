@@ -4,6 +4,9 @@
     "rollForward": "latestFeature",
     "allowPrerelease": true
   },
+  "msbuild-sdks": {
+    "ANcpLua.NET.Sdk": "6.0.0"
+  },
   "test": {
     "runner": "Microsoft.Testing.Platform"
   }

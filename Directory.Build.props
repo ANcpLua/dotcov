@@ -1,13 +1,15 @@
 <Project>
 
+  <!-- The shared rule set and the build defaults; global.json pins the version under msbuild-sdks.
+       docs/specs/shared-rule-set.md in ANcpLua/ANcpLua.NET.Sdk says what each rule asks for. -->
+  <Sdk Name="ANcpLua.NET.Sdk" />
+
+  <!-- The SDK sets Nullable, ImplicitUsings, Deterministic and GenerateDocumentationFile, LangVersion latest,
+       and warnings as errors in CI and Release only. dotcov keeps preview and warnings as errors in every build. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>preview</LangVersion>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->
@@ -43,11 +45,6 @@ Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionP
        from Directory.Build.targets — Include here would duplicate the item (NETSDK1022). -->
   <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)/README.md')">
     <PackageReadmeFile>README.md</PackageReadmeFile>
-  </PropertyGroup>
-
-  <!-- CI-specific settings -->
-  <PropertyGroup Condition="'$(CI)' == 'true'">
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <!-- ANcpLua.Analyzers: dev-only analyzer suite (AL1506 ExcludeFromCodeCoverage hygiene + others).

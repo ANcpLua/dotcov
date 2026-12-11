@@ -10,8 +10,8 @@ For test isolation, measurement or runner diagnostics, read the
 [test guide](tests/CLAUDE.md).
 
 Warnings stay at zero too: `fallout Warnings` runs `ref warnings --gate`, which builds the solution and
-runs Rider's inspections under the shared rule set of ANcpLua.NET.Sdk (the `GlobalPackageReference` in
-`Directory.Packages.props`; its `docs/specs/shared-rule-set.md` says what each rule asks for). CI runs it as
+runs Rider's inspections under the shared rule set of ANcpLua.NET.Sdk (the `<Sdk>` element in
+`Directory.Build.props`, pinned in `global.json`; its `docs/specs/shared-rule-set.md` says what each rule asks for). CI runs it as
 the `warnings` job. Fix each finding at its line with a text edit; add no `NoWarn`, `#pragma`,
 `SuppressMessage`, `ReSharper disable` or lowered severity to silence one. The tools, `ref` and `jb`, are
 pinned in `.config/dotnet-tools.json`.

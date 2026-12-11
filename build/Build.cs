@@ -142,7 +142,7 @@ sealed class Build : FalloutBuild
     // `ref warnings --gate` (RefTrace) builds the solution itself, runs Rider's inspections (jb inspectcode)
     // on it and prints one line per finding of either engine; any finding fails the target. Both tools are
     // pinned in .config/dotnet-tools.json, and the rules are the shared rule set of ANcpLua.NET.Sdk
-    // (Directory.Packages.props). No DependsOn: ref restores and builds on its own, and where warnings are
+    // (Directory.Build.props, pinned in global.json). No DependsOn: ref restores and builds on its own, and where warnings are
     // errors a Compile target would stop at the first project that has one.
     [UsedImplicitly]
     internal Target Warnings => d => d
