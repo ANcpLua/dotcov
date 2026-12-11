@@ -553,7 +553,7 @@ public sealed class FalloutBuildTests : IDisposable
         var root = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(_ws.PathOf("out/coverage.json"), cancellationToken)).RootElement;
         Assert.AreEqual(1, root.GetProperty("schemaVersion").GetInt32());
         Assert.AreEqual("check", root.GetProperty("command").GetString());
-        Assert.AreSequenceEqual([report], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual([report], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()), SequenceOrder.InOrder);
         Assert.AreEqual(outcome, root.GetProperty("gate").GetProperty("outcome").GetString());
         Assert.AreEqual(exitCode, root.GetProperty("gate").GetProperty("exitCode").GetInt32());
     }

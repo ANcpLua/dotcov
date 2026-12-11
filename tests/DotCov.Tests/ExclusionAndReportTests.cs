@@ -24,8 +24,8 @@ public sealed class ExclusionAndReportTests
         // can opt back in with `--keep Program.cs`.
         var report = new CoverageReport([new FileCoverage("src/MyApp/Program.cs", 10, 12, 0, 0), new FileCoverage("src/MyApp/Service.cs", 8, 10, 0, 0), new FileCoverage("src/MyApp/obj/Generated.cs", 1, 1, 0, 0)]);
         var filtered = report.Exclude(ExclusionRules.WellKnown, keep: ["Program.cs"]);
-        Assert.Contains(f => f.Path.EndsWith("Program.cs"), filtered.Files); // exempted
-        Assert.Contains(f => f.Path.EndsWith("Service.cs"), filtered.Files); // never excluded
+        Assert.Contains(f => f.Path.EndsWith("Program.cs", StringComparison.Ordinal), filtered.Files); // exempted
+        Assert.Contains(f => f.Path.EndsWith("Service.cs", StringComparison.Ordinal), filtered.Files); // never excluded
         Assert.DoesNotContain(f => f.Path.Contains("/obj/"), filtered.Files); // still excluded
     }
 

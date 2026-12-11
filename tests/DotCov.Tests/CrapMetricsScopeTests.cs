@@ -164,8 +164,8 @@ public sealed class CrapMetricsScopeTests
         using var ws = TempWorkspace.Create("dotcov-crap-measured-overload-");
         var coverage = ws.Write("coverage.cobertura.xml", Cobertura.NewDoc().AddClass("src/A.cs", "App.A", c => c.Method("M", "(System.Int32)", "1", m => m.Line(1, 1))).ToBytes());
         var metrics = ws.Write("metrics.xml", CodeMetricsReportBuilder.Create().Namespace("App", t => t.Type("A", m => m.Method("void A.M(int x)", 1, 1).Method("void A.M(string x)", 9, 1))).ToBytes());
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var exit = await DotCovCli.RunAsync(["crap", coverage, "--metrics", metrics, "--format", "json"], stdout, stderr);
         Assert.AreEqual(DotCovCli.NoDataExitCode, exit);
         using var json = JsonDocument.Parse(stdout.ToString());
@@ -206,8 +206,8 @@ public sealed class CrapMetricsScopeTests
         using var ws = TempWorkspace.Create("dotcov-crap-overload-scope-");
         var coverage = ws.Write("coverage.cobertura.xml", Cobertura.NewDoc().AddClass("src/A.cs", "App.A", c => c.Method("Kept", "()", "1", m => m.Line(1, 1))).AddClass("src/A.g.cs", "App.A", c => c.Method("M", "(System.Int32)", "1", m => m.Line(2, 1))).ToBytes());
         var metrics = ws.Write("metrics.xml", CodeMetricsReportBuilder.Create().Namespace("App", t => t.Type("A", m => m.Method("void A.M(int x)", 1, 1).Method("void A.M(string x)", 9, 1))).ToBytes());
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var exit = await DotCovCli.RunAsync(["crap", coverage, "--metrics", metrics, "--exclude-generated", "--format", "json"], stdout, stderr);
         Assert.AreEqual(DotCovCli.NoDataExitCode, exit);
         using var json = JsonDocument.Parse(stdout.ToString());
@@ -334,8 +334,8 @@ public sealed class CrapMetricsScopeTests
         List<string> args = ["crap", coverage, "--metrics", metrics, "--exclude-generated", "--format", "json"];
         if (keepProgram)
             args.AddRange(["--keep", "Program.cs"]);
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var exit = await DotCovCli.RunAsync(args.ToArray(), stdout, stderr);
         Assert.AreEqual(expectedExit, exit);
         using var json = JsonDocument.Parse(stdout.ToString());
@@ -439,8 +439,8 @@ public sealed class CrapMetricsScopeTests
             """;
         var metrics = ws.Write("metrics.xml", Encoding.UTF8.GetBytes(xml));
         Assert.AreEqual("src/Generated.g.cs", Assert.ContainsSingle(CodeMetricsReader.ParseFile(metrics)).File);
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         List<string> args = ["crap", coverage, "--metrics", metrics, "--exclude-generated", "--format", "json"];
         if (keep)
             args.AddRange(["--keep", "Generated.g.cs"]);

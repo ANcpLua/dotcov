@@ -15,8 +15,8 @@ public sealed class ParserIntegrityTests(TestContext testContext) : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }

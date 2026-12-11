@@ -17,8 +17,8 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }
@@ -51,7 +51,7 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
         Assert.AreSequenceEqual(["schemaVersion", "command", "inputs", "warnings"], Keys(root).Take(4), SequenceOrder.InOrder);
         Assert.AreEqual(1, root.GetProperty("schemaVersion").GetInt32());
         Assert.AreEqual(command, root.GetProperty("command").GetString());
-        Assert.AreSequenceEqual([report], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual([report], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()), SequenceOrder.InOrder);
         Assert.AreEqual(0, root.GetProperty("warnings").GetArrayLength());
     }
 
@@ -65,7 +65,7 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
         var root = Parse(stdout);
         Assert.AreSequenceEqual(["schemaVersion", "command", "inputs", "warnings"], Keys(root).Take(4), SequenceOrder.InOrder);
         Assert.AreEqual("diff", root.GetProperty("command").GetString());
-        Assert.AreSequenceEqual([before, after], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual([before, after], root.GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()), SequenceOrder.InOrder);
         var warning = Assert.ContainsSingle(root.GetProperty("warnings").EnumerateArray());
         Assert.AreEqual("MalformedHits", warning.GetProperty("kind").GetString());
         var detail = warning.GetProperty("detail").GetString();
@@ -80,7 +80,7 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
         var second = ThreeFiles("run/nested/b.cobertura.xml");
         var(code, stdout, stderr) = await Run("report", _ws.PathOf("run"), "--format", "json");
         Assert.AreEqual(0, code);
-        var inputs = Parse(stdout).GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()!).ToArray();
+        var inputs = Parse(stdout).GetProperty("inputs").EnumerateArray().Select(static i => i.GetString()).ToArray();
         Assert.AreSequenceEqual([first, second], inputs, SequenceOrder.InOrder);
         foreach (var input in inputs)
             Assert.Contains($"  {input}", stderr);
@@ -159,7 +159,7 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
     {
         var(_, stdout, _) = await Run("report", ThreeFiles(), "--top", "2", "--format", "json");
         var root = Parse(stdout);
-        Assert.AreSequenceEqual(["src/B.cs", "src/A.cs"], root.GetProperty("files").EnumerateArray().Select(static f => f.GetProperty("path").GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual(["src/B.cs", "src/A.cs"], root.GetProperty("files").EnumerateArray().Select(static f => f.GetProperty("path").GetString()), SequenceOrder.InOrder);
         Assert.AreEqual(1, root.GetProperty("moreFiles").GetInt32());
         Assert.AreEqual(12, root.GetProperty("summary").GetProperty("totalLines").GetInt32());
     }
@@ -187,7 +187,7 @@ public sealed class CliJsonContractTests(TestContext testContext) : IDisposable
     {
         var(_, stdout, _) = await Run("report", ThreeFiles(), "--format", "json");
         var root = Parse(stdout);
-        Assert.AreSequenceEqual(["src/C.cs", "src/A.cs", "src/B.cs"], root.GetProperty("files").EnumerateArray().Select(static f => f.GetProperty("path").GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual(["src/C.cs", "src/A.cs", "src/B.cs"], root.GetProperty("files").EnumerateArray().Select(static f => f.GetProperty("path").GetString()), SequenceOrder.InOrder);
         Assert.IsFalse(root.TryGetProperty("moreFiles", out _));
     }
 

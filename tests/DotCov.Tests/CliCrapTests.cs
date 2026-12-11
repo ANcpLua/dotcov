@@ -14,8 +14,8 @@ public sealed class CliCrapTests(TestContext testContext) : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }
@@ -101,7 +101,7 @@ public sealed class CliCrapTests(TestContext testContext) : IDisposable
         Assert.AreEqual(0, code);
         Assert.StartsWith("PASS:", stderr);
         Assert.Contains("warning: src/A.cs:1: hits='lots' could not be parsed", stderr);
-        Assert.ContainsSingle(l => l.StartsWith("warning:"), stderr.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.ContainsSingle(l => l.StartsWith("warning:", StringComparison.Ordinal), stderr.Split('\n', StringSplitOptions.RemoveEmptyEntries));
     }
 
     [TestMethod]
@@ -356,8 +356,8 @@ public sealed class CliCrapTests(TestContext testContext) : IDisposable
     {
         using var ws = TempWorkspace.Create("dotcov-crap-istanbul-");
         var report = ws.Write("cobertura-coverage.xml", Cobertura.NewDoc().AddClass("src/shipping.ts", "shipping.ts", c => c.Method("shippingCost", "()", null, m => m.Line(1, 1)).Method("label", "()", null, m => m.Line(11, 0))).ToBytes());
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(["crap", report], stdout, stderr);
         Assert.AreEqual(3, code);
         Assert.StartsWith("NODATA: worst CRAP n/a (max 30) - the report carries no method complexity - Istanbul (Vitest, c8, Jest), coverage.py", stderr.ToString());
@@ -369,8 +369,8 @@ public sealed class CliCrapTests(TestContext testContext) : IDisposable
     public async Task Crap_CoveragePyReport_GetsTheSameAnswer()
     {
         var report = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Corpus", "coveragepy", "coverage.xml");
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(["crap", report], stdout, stderr);
         Assert.AreEqual(3, code);
         Assert.StartsWith("NODATA: worst CRAP n/a (max 30) - the report carries no method complexity", stderr.ToString());

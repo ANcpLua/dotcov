@@ -228,7 +228,7 @@ public sealed class CoverageDiffTests
         if (delta is { } expected)
         {
             Assert.IsNotNull(d.Delta, message: scenario);
-            Assert.AreEqual(expected, d.Delta!.Value, 1e-12, message: scenario);
+            Assert.AreEqual(expected, d.Delta.Value, 1e-12, message: scenario);
             Assert.IsFalse(double.IsNegative(d.Delta.Value) && d.Delta.Value == 0, message: $"{scenario}: no negative zero");
         }
         else
@@ -355,7 +355,7 @@ public sealed class CoverageDiffTests
         // Match<T> is the value-returning half of the visitor pair; production uses Switch, so
         // nothing else exercises these four copy-paste-shaped overrides — pin that each routes to
         // its own arm (a mis-wire like Added.Match -> removed(this) would otherwise go unnoticed).
-        string Tag(LineDelta d) => d.Match(added: _ => "added", removed: _ => "removed", newlyHit: _ => "newlyHit", newlyMissed: _ => "newlyMissed");
+        static string Tag(LineDelta d) => d.Match(added: _ => "added", removed: _ => "removed", newlyHit: _ => "newlyHit", newlyMissed: _ => "newlyMissed");
         Assert.AreEqual("added", Tag(new LineDelta.Added(1, 5)));
         Assert.AreEqual("removed", Tag(new LineDelta.Removed(2, 3)));
         Assert.AreEqual("newlyHit", Tag(new LineDelta.NewlyHit(3, 0, 4)));

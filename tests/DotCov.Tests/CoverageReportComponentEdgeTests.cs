@@ -131,8 +131,8 @@ public sealed class CoverageReportComponentEdgeTests : IDisposable
     {
         var cancellationToken = _testContext.CancellationToken;
         WriteHalfCovered();
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         await DotCovCli.RunAsync(["check", _ws.PathOf("TestResults"), "--min-line", value], stdout, stderr);
         var cliRejects = stderr.ToString().StartsWith("error: Invalid --min-line value:", StringComparison.Ordinal);
         // Bound through the environment, so values Fallout's command line would not bind as a

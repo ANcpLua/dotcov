@@ -16,8 +16,8 @@ public sealed class DotCovCliEdgeTests : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }
@@ -221,7 +221,7 @@ public sealed class DotCovCliEdgeTests : IDisposable
         // Only the expected failure modes become "error:" lines; a writer the caller already
         // disposed is a bug in the caller and must surface as one.
         var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stderr = new StringWriter();
         await stdout.DisposeAsync();
         await Assert.ThrowsExactlyAsync<ObjectDisposedException>(async () => await DotCovCli.RunAsync(["version"], stdout, stderr));
         Assert.IsEmpty(stderr.ToString());

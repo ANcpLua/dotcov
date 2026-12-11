@@ -22,8 +22,8 @@ public sealed class CliReportThresholdTests : IDisposable
             for (var i = 1; i <= 1000; i++)
                 c.Line(i, hits: i <= 797 ? 1 : 0);
         }));
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(["report", path, "--format", "md", "--threshold", threshold], stdout, stderr);
         Assert.AreEqual(0, code, message: stderr.ToString());
         Assert.Contains($"## Coverage Report {badge}", stdout.ToString());

@@ -167,8 +167,8 @@ public sealed class CrapAnalysisEdgeTests
         using var ws = TempWorkspace.Create("dotcov-crap-toplevel-");
         var metrics = ws.Write("app.Metrics.xml", CodeMetricsReportBuilder.Create().Namespace("<global namespace>", t => t.Type("Program", m => m.Method("<top-level-statements-entry-point>", 8))).Namespace("MyApp", t => t.Type("Util", m => m.Method("int Util.Helper()", 1))).ToBytes());
         var coverage = ws.Write("coverage.cobertura.xml", Cobertura.NewDoc().AddClass("src/Program.cs", "Program", c => c.Method("<Main>$", "(System.String[])", null, m => m.Line(1, hits: 0).Line(2, hits: 0))).AddClass("src/Program.cs", "Program/<<Main>$>d__0", c => c.Method("MoveNext", "()", null, m => m.Line(3, hits: 0))).AddClass("src/Util.cs", "MyApp.Util", c => c.Method("Helper", "()", null, m => m.Line(1, hits: 1))));
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(["crap", coverage, "--metrics", metrics], stdout, stderr);
         Assert.AreEqual(1, code);
         Assert.StartsWith("FAIL:", stderr.ToString());

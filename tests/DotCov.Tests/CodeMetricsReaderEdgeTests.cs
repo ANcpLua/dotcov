@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml;
 
@@ -371,14 +372,14 @@ public sealed class CodeMetricsReaderEdgeTests
         for (var i = 0; i < depth; i++)
             xml.Append("<NamedType Name=\"A&lt;T&gt;\">");
         for (var i = 0; i < count; i++)
-            xml.Append($"<Method Name=\"void A.M{i}()\">{Metric3}</Method>");
+            xml.Append(CultureInfo.InvariantCulture, $"<Method Name=\"void A.M{i}()\">{Metric3}</Method>");
         for (var i = 1; i < depth; i++)
             xml.Append("</NamedType>");
         xml.Append($"<Method Name=\"void A.Parent()\">{Metric3}</Method></NamedType></Namespace>");
         var members = ParseRaw(xml.ToString());
         Assert.HasCount(count + 1, members);
         Assert.AreSequenceEqual(["App." + string.Join(".", Enumerable.Repeat("A", depth))], members.Take(count).Select(m => m.TypeName).Distinct(), SequenceOrder.InAnyOrder);
-        Assert.AreSequenceEqual(["App." + string.Join(".", Enumerable.Repeat("A`1", depth))], members.Take(count).Select(m => m.TypeIdentity!).Distinct(), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual(["App." + string.Join(".", Enumerable.Repeat("A`1", depth))], members.Take(count).Select(m => m.TypeIdentity).Distinct(), SequenceOrder.InAnyOrder);
         Assert.AreEqual("App.A`1", members[^1].TypeIdentity);
         Assert.AreEqual("Parent", members[^1].MemberName);
     }

@@ -23,8 +23,8 @@ public sealed class CrapMetricsIdentityTests
         var identifier = new string ('A', 16_385);
         var coverage = ws.Write("coverage.xml", Cobertura.NewDoc().AddClass("src/A.cs", "App.A", c => c.Method("M", metricsTooLong ? "()" : $"({identifier})", "1", m => m.Line(1, 1))).ToBytes());
         var metrics = ws.Write("metrics.xml", CodeMetricsReportBuilder.Create().Namespace("App", t => t.Type("A", m => m.Method($"void A.M({identifier} value)", 2, 1))).ToBytes());
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         string[] args = metricsTooLong ? ["crap", coverage, "--metrics", metrics] : ["crap", coverage];
         var exitCode = await DotCovCli.RunAsync(args, stdout, stderr);
         Assert.AreEqual(DotCovCli.ErrorExitCode, exitCode);
@@ -40,8 +40,8 @@ public sealed class CrapMetricsIdentityTests
         var coverage = ws.Write("coverage.xml", Cobertura.NewDoc().AddClass("src/A.cs", "App.A", c => c.Method("M", "()", "1", m => m.Line(1, 1))).ToBytes());
         var deep = new string ('(', 65) + "int" + string.Concat(Enumerable.Repeat(",int)", 65));
         var metrics = ws.Write("metrics.xml", CodeMetricsReportBuilder.Create().Namespace("App", t => t.Type("A", m => m.Method($"void A.M({deep} value)", 2, 1))).ToBytes());
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var exitCode = await DotCovCli.RunAsync(["crap", coverage, "--metrics", metrics], stdout, stderr);
         Assert.AreEqual(DotCovCli.ErrorExitCode, exitCode);
         Assert.Contains($"{metrics}: Metrics member display 'void A.M(((", stderr.ToString());

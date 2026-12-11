@@ -110,7 +110,7 @@ public sealed class ExternalSourcesTests : IDisposable
         Assert.AreEqual(0, code, message: stderr);
         using var json = JsonDocument.Parse(stdout);
         Assert.AreEqual(100, json.RootElement.GetProperty("summary").GetProperty("lineRate").GetDouble());
-        Assert.AreSequenceEqual([External], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual([External], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
         Assert.AreEqual(0, json.RootElement.GetProperty("warnings").GetArrayLength());
     }
 
@@ -150,8 +150,8 @@ public sealed class ExternalSourcesTests : IDisposable
 
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }

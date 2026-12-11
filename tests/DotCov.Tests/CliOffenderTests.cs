@@ -16,8 +16,8 @@ public sealed class CliOffenderTests : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }
@@ -84,7 +84,7 @@ public sealed class CliOffenderTests : IDisposable
         var(_, stdout, _) = await Run("check", ThreeFiles(), "--min-line", "80", "--min-branch", "60", "--top", "2", "--format", "json");
         var gate = JsonDocument.Parse(stdout).RootElement.GetProperty("gate");
         var offenders = gate.GetProperty("offenders").EnumerateArray().ToArray();
-        Assert.AreSequenceEqual(["src/A.cs", "src/B.cs"], offenders.Select(static o => o.GetProperty("path").GetString()!), SequenceOrder.InOrder);
+        Assert.AreSequenceEqual(["src/A.cs", "src/B.cs"], offenders.Select(static o => o.GetProperty("path").GetString()), SequenceOrder.InOrder);
         Assert.AreEqual(1, gate.GetProperty("moreOffenders").GetInt32());
         var a = offenders[0];
         Assert.AreSequenceEqual(["path", "lineRate", "branchRate", "uncovered", "partialBranches"], a.EnumerateObject().Select(static p => p.Name), SequenceOrder.InOrder);

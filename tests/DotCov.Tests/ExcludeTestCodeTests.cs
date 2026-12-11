@@ -19,8 +19,8 @@ public sealed class ExcludeTestCodeTests(TestContext testContext) : IDisposable
     public void Dispose() => _ws.Dispose();
     private static async Task<(int Code, string StdOut, string StdErr)> Run(params string[] args)
     {
-        var stdout = new StringWriter();
-        var stderr = new StringWriter();
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
         var code = await DotCovCli.RunAsync(args, stdout, stderr);
         return (code, stdout.ToString(), stderr.ToString());
     }
@@ -54,8 +54,8 @@ public sealed class ExcludeTestCodeTests(TestContext testContext) : IDisposable
         Assert.AreEqual(0, code);
         Assert.IsEmpty(stderr);
         using var json = JsonDocument.Parse(stdout);
-        Assert.AreSequenceEqual([TestFile], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
-        Assert.AreSequenceEqual(ExclusionRules.TestCode, json.RootElement.GetProperty("exclusionRules").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual([TestFile], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual(ExclusionRules.TestCode, json.RootElement.GetProperty("exclusionRules").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
     }
 
     [TestMethod]
@@ -114,7 +114,7 @@ public sealed class ExcludeTestCodeTests(TestContext testContext) : IDisposable
         Assert.ContainsSingle(stderr.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
         Assert.StartsWith("PASS: worst CRAP ", stderr);
         using var json = JsonDocument.Parse(stdout);
-        Assert.AreSequenceEqual([TestFile], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual([TestFile], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
         Assert.AreEqual(ExclusionRules.TestCode.Count, json.RootElement.GetProperty("exclusionRules").GetArrayLength());
     }
 
@@ -146,8 +146,8 @@ public sealed class ExcludeTestCodeTests(TestContext testContext) : IDisposable
         var(code, stdout, stderr) = await Run("report", path, "--exclude-generated", "--exclude-test-code", "--format", "json");
         Assert.AreEqual(0, code, message: stderr);
         using var json = JsonDocument.Parse(stdout);
-        Assert.AreSequenceEqual(["src/App/obj/Gen.g.cs", "TestSupport/Fixture.cs"], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
-        Assert.AreSequenceEqual([..ExclusionRules.WellKnown, ..ExclusionRules.TestCode], json.RootElement.GetProperty("exclusionRules").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual(["src/App/obj/Gen.g.cs", "TestSupport/Fixture.cs"], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual([..ExclusionRules.WellKnown, ..ExclusionRules.TestCode], json.RootElement.GetProperty("exclusionRules").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
     }
 
     [TestMethod]
@@ -212,6 +212,6 @@ public sealed class ExcludeTestCodeTests(TestContext testContext) : IDisposable
         Assert.AreSequenceEqual(["Program.cs"], merged.Exclusion.Keep, SequenceOrder.InAnyOrder);
         Assert.AreSequenceEqual([TestFile, "src/Only.g.cs"], excluded.Exclusion.ExcludedFiles, SequenceOrder.InAnyOrder);
         using var json = JsonDocument.Parse(Formatters.JsonFormatter.Format(merged));
-        Assert.AreSequenceEqual(["src/Only.g.cs"], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()!), SequenceOrder.InAnyOrder);
+        Assert.AreSequenceEqual(["src/Only.g.cs"], json.RootElement.GetProperty("excluded").EnumerateArray().Select(static e => e.GetString()), SequenceOrder.InAnyOrder);
     }
 }

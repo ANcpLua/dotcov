@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DotCov.Tests.Infrastructure;
 
@@ -193,9 +194,9 @@ public sealed class CorePathIdentityTests(TestContext testContext)
         var sb = new StringBuilder();
         var n = 1;
         for (var i = 0; i < hit; i++)
-            sb.Append($"""<line number="{n++}" hits="1" branch="false" />""");
+            sb.Append(CultureInfo.InvariantCulture, $"""<line number="{n++}" hits="1" branch="false" />""");
         for (var i = 0; i < missed; i++)
-            sb.Append($"""<line number="{n++}" hits="0" branch="false" />""");
+            sb.Append(CultureInfo.InvariantCulture, $"""<line number="{n++}" hits="0" branch="false" />""");
         return sb.ToString();
     }
 
@@ -316,8 +317,8 @@ public sealed class CorePathIdentityTests(TestContext testContext)
         Assert.AreEqual(FileChangeKind.Modified, d.Change);
         Assert.IsNotNull(d.Before);
         Assert.IsNotNull(d.After);
-        Assert.AreEqual(1.0 / 3, d.Before!.Value, 1e-10);
-        Assert.AreEqual(2.0 / 3, d.After!.Value, 1e-10);
+        Assert.AreEqual(1.0 / 3, d.Before.Value, 1e-10);
+        Assert.AreEqual(2.0 / 3, d.After.Value, 1e-10);
         Assert.IsEmpty(result.Added);
         Assert.IsEmpty(result.Removed);
     }

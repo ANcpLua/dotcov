@@ -299,7 +299,7 @@ public sealed class TableFormatterTests
         var output = TableFormatter.Format(report);
         var lines = output.Split('\n');
         Assert.Contains("very/long/nested/path/to/some/source.cs", output);
-        var dividerLength = lines.First(l => l.StartsWith("-")).Length;
+        var dividerLength = lines.First(l => l.StartsWith("-", StringComparison.Ordinal)).Length;
         Assert.IsGreaterThan("very/long/nested/path/to/some/source.cs".Length, dividerLength);
     }
 
