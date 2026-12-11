@@ -139,6 +139,20 @@ sealed class Build : FalloutBuild
         .DependsOn(CollectCoverage)
         .Executes(() => RunDotCov(["diff", Path.GetFullPath(Before!, RootDirectory), Input, "--format", Format]));
 
+    // `ref warnings --gate` (RefTrace) builds the solution itself, runs Rider's inspections (jb inspectcode)
+    // on it and prints one line per finding of either engine; any finding fails the target. Both tools are
+    // pinned in .config/dotnet-tools.json, and the rules are the shared rule set of ANcpLua.NET.Sdk
+    // (Directory.Packages.props). No DependsOn: ref restores and builds on its own, and where warnings are
+    // errors a Compile target would stop at the first project that has one.
+    [UsedImplicitly]
+    internal Target Warnings => d => d
+        .Description("Fail on every warning or error of the build and of Rider's inspections (ref warnings --gate)")
+        .Executes(() =>
+        {
+            var solution = RootDirectory / "DotCov.slnx";
+            DotNet($"tool run ref -- warnings \"{solution}\" --gate --configuration {Configuration}", workingDirectory: RootDirectory);
+        });
+
     private void RunTests(bool coverage)
     {
         DotNet($"test --project {TestProject} -c {Configuration} -p:Coverage={(coverage ? "true" : "false")} --results-directory {ResultsDirectory} --filter {Filter} --minimum-expected-tests 1 --no-ansi --progress off",

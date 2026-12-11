@@ -12,9 +12,13 @@ fallout Coverage
 fallout Report --format md
 fallout Crap --top 10
 fallout Snapshot
+fallout Warnings
 ```
 
 `Diff` requires `--before` naming an existing Cobertura file or directory.
+`Warnings` runs `ref warnings --gate` (RefTrace) over `DotCov.slnx` in `--configuration`
+(Release by default) and fails on any warning or error of the build or of Rider's
+inspections; it needs no test run.
 Reporting targets collect fresh coverage unless `--reports` supplies an existing
 file or single-run directory. Multiple targets share one collection. `Coverage`
 accepts `--min-line` and `--min-branch`; `Crap` accepts `--max-crap` and optional

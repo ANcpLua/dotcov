@@ -146,6 +146,23 @@ jobs:
                           print(f"{source.get('filename')}:{line.get('number')}: {coverage}")
           PY
 
+  # The warnings gate: `fallout Warnings` runs `ref warnings --gate` (RefTrace), which builds DotCov.slnx and runs
+  # Rider's inspections (jb inspectcode) on it under the shared rule set of ANcpLua.NET.Sdk, and fails on any warning
+  # or error of either engine. A job of its own, so a finding and a failing test show up in the same run; the tools
+  # are pinned in .config/dotnet-tools.json.
+  warnings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - name: Warnings gate (build + Rider)
+        run: dotnet fallout Warnings
+        env:
+          CI: true
+
   # Serves main's coverage badge at https://ancplua.github.io/dotcov/coverage-badge.svg, red
   # too when the gate fails. Only this job may write to Pages.
   coverage-badge:
@@ -567,7 +584,7 @@ jobs:
           if-no-files-found: error
 
   publish-subpackages:
-    needs: [version, build, test, badge-action, consumer-coverage, readme-badge-coverage, pack-tool-native, pack-rest]
+    needs: [version, build, test, warnings, badge-action, consumer-coverage, readme-badge-coverage, pack-tool-native, pack-rest]
     if: needs.version.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     environment: nuget

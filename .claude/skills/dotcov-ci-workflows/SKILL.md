@@ -17,14 +17,15 @@ description: >-
    as the source of truth for jobs, runtime packages, and permissions.
 2. Trace the affected event through conditions and dependencies:
 
-   - Pull requests run `build`, the Linux/Windows `test` matrix, and Linux `badge-action`.
+   - Pull requests run `build`, the Linux/Windows `test` matrix, the Linux `warnings`
+     gate (`fallout Warnings`, which runs `ref warnings --gate`), and Linux `badge-action`.
    - Main pushes, version-tag pushes, and manual dispatches also run `badge-action`
      on Windows and the Linux/Windows `consumer-coverage` and `readme-badge-coverage`
      matrices. Preserve their pinned upstream revisions, native-count comparisons,
      README badge evidence, and timer checks in `.github/tests/`.
    - Only version-tag pushes and manual dispatches pack and publish release packages.
-     `publish-subpackages` needs build, tests, all three integration matrices,
-     and both package jobs. It verifies the six public runtime/library packages
+     `publish-subpackages` needs build, tests, `warnings`, all three integration
+     matrices, and both package jobs. It verifies the six public runtime/library packages
      before `publish-pointer` obtains fresh trusted-publishing credentials in the
      `nuget` environment and pushes `DotCov.Tool`. `verify-published` checks all
      seven public packages and an installed native tool. The subsequent `release`

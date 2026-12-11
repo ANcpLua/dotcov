@@ -8,7 +8,15 @@
     <CoverletMtpVersion>10.1.1</CoverletMtpVersion>
     <FalloutVersion>10.5.0</FalloutVersion>
     <ANcpLuaAnalyzersVersion>3.0.1</ANcpLuaAnalyzersVersion>
+    <ANcpLuaNetSdkVersion>5.1.13</ANcpLuaNetSdkVersion>
   </PropertyGroup>
+
+  <ItemGroup Label="Rule set">
+    <!-- What the compiler, the .NET analyzers and Rider report as a warning, for every project here (all C#).
+         The package's props import the shared rule set after Directory.Build.props and nothing else of the SDK:
+         docs/specs/shared-rule-set.md in ANcpLua/ANcpLua.NET.Sdk. No .editorconfig of this repository changes it. -->
+    <GlobalPackageReference Include="ANcpLua.NET.Sdk" Version="$(ANcpLuaNetSdkVersion)" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageVersion Include="MSTest" Version="$(MSTestVersion)" />

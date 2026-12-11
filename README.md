@@ -249,6 +249,7 @@ to GitHub's image proxy.
 dotnet tool install -g Fallout.GlobalTool   # once
 fallout Test                                # the tests
 fallout Coverage                            # the tests plus the 100% coverage gate
+fallout Warnings                            # the build and Rider's inspections report nothing
 ```
 
 [Issues](https://github.com/ANcpLua/dotcov/issues) · [Release notes](docs/releases/4.8.0.md) · [MIT](LICENSE)

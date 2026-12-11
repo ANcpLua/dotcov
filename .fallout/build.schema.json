@@ -30,7 +30,8 @@
         "Diff",
         "Report",
         "Snapshot",
-        "Test"
+        "Test",
+        "Warnings"
       ]
     },
     "Verbosity": {
