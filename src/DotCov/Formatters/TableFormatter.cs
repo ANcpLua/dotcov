@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using static System.FormattableString;
 
@@ -50,12 +51,12 @@ public static class TableFormatter
         if (offenders.Count is 0) return "";
 
         var sb = new StringBuilder();
-        sb.AppendLine($"files below {OffenderText.Dimensions(gate)} threshold:");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"files below {OffenderText.Dimensions(gate)} threshold:");
         foreach (var f in offenders.Take(top))
         {
-            sb.AppendLine($"  {f.Path}  {OffenderText.Rates(f, gate, "  ")}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  {f.Path}  {OffenderText.Rates(f, gate, "  ")}");
             if (OffenderText.Detail(f) is { Length: > 0 } detail)
-                sb.AppendLine($"    {detail}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"    {detail}");
         }
 
         if (offenders.Count > top)
@@ -90,7 +91,7 @@ public static class TableFormatter
 
             // Branch cells route through pen.Rate unconditionally: BranchRate is null exactly
             // when the file has no branch data, and a null rate falls to the pen's dim arm.
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture,
                 $"{f.Path.PadRight(maxPath)}  " +
                 $"{pen.Rate(lines, f.LineRate)}  " +
                 $"{pen.Rate(linePct, f.LineRate)}  " +
@@ -109,7 +110,7 @@ public static class TableFormatter
             ? $"{report.TotalBranchesHit}/{report.TotalBranches}" : "-").PadLeft(10);
         var totalBranchPct = Pct(report.BranchRate, floor: branchFloorBelow is not null);
 
-        sb.AppendLine(
+        sb.AppendLine(CultureInfo.InvariantCulture,
             $"{pen.Bold("TOTAL".PadRight(maxPath))}  " +
             $"{pen.Bold(pen.Rate(totalLines, report.LineRate))}  " +
             $"{pen.Bold(pen.Rate(totalLinePct, report.LineRate))}  " +
@@ -148,7 +149,7 @@ public static class TableFormatter
             var after = Pct(d.After);
             var change = $"{d.Change,10}";
 
-            sb.AppendLine(
+            sb.AppendLine(CultureInfo.InvariantCulture,
                 $"{d.Path.PadRight(maxPath)}  " +
                 $"{before}  " +
                 $"{after}  " +
@@ -157,7 +158,7 @@ public static class TableFormatter
         }
 
         sb.AppendLine(pen.Dim(new string('-', headerPlain.Length)));
-        sb.AppendLine(
+        sb.AppendLine(CultureInfo.InvariantCulture,
             $"{pen.Bold("TOTAL".PadRight(maxPath))}  " +
             $"{pen.Bold(Pct(diff.BeforeRate))}  " +
             $"{pen.Bold(Pct(diff.AfterRate))}  " +

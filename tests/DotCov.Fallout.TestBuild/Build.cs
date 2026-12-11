@@ -7,7 +7,7 @@ using Serilog;
 namespace DotCov.Fallout.TestBuild;
 
 /// <summary>The plain consumer: no ICompile, so ReportCoverage must run on its own.</summary>
-class Build : FalloutBuild, ICoverageReport
+sealed class Build : FalloutBuild, ICoverageReport
 {
     public static async Task<int> Main()
     {
@@ -38,7 +38,7 @@ class Build : FalloutBuild, ICoverageReport
 }
 
 /// <summary>A consumer that also implements ICompile: the loose dependency must schedule Compile first.</summary>
-class CompileBuild : FalloutBuild, ICoverageReport, ICompile
+sealed class CompileBuild : FalloutBuild, ICoverageReport, ICompile
 {
     Target ICompile.Compile => static d => d
         .Executes(static () => Log.Information("compile-target-ran"));

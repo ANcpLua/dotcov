@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using static System.FormattableString;
 
@@ -55,7 +56,7 @@ public static class MarkdownFormatter
     {
         var sb = new StringBuilder();
 
-        sb.AppendLine($"## Coverage Report{Badge(gate)}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"## Coverage Report{Badge(gate)}");
         sb.AppendLine();
         AppendSummary(sb, report, gate, thresholdLine, floorLine, floorBranch);
 
@@ -89,12 +90,12 @@ public static class MarkdownFormatter
         if (offenders.Count is 0) return;
 
         sb.AppendLine();
-        sb.AppendLine($"### Files below {OffenderText.Dimensions(gate)} threshold");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"### Files below {OffenderText.Dimensions(gate)} threshold");
         sb.AppendLine();
         foreach (var f in offenders.Take(top))
         {
             var detail = OffenderText.Detail(f);
-            sb.AppendLine($"- {Code(f.Path)} — {OffenderText.Rates(f, gate, ", ")}{(detail.Length > 0 ? $" — {detail}" : "")}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"- {Code(f.Path)} — {OffenderText.Rates(f, gate, ", ")}{(detail.Length > 0 ? $" — {detail}" : "")}");
         }
 
         // A blank line ends the list; without it the line continues the last item.
@@ -123,7 +124,7 @@ public static class MarkdownFormatter
         if (gate is { IsInconclusive: true } g)
         {
             sb.AppendLine();
-            sb.AppendLine($"> **No verdict:** {g.Reason}.");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"> **No verdict:** {g.Reason}.");
             // Blank line closes the blockquote: without it, CommonMark lazy continuation
             // pulls the branch-coverage and threshold lines into the quote in every
             // rendered NoData/Disabled step summary.
@@ -158,7 +159,7 @@ public static class MarkdownFormatter
         sb.AppendLine("### Warnings");
         sb.AppendLine();
         foreach (var w in report.Warnings)
-            sb.AppendLine($"- {Code($"{w.File}:{w.Line}")} — {w.Kind}: {w.Detail}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"- {Code($"{w.File}:{w.Line}")} — {w.Kind}: {w.Detail}");
     }
 
     public static string FormatDiff(CoverageDiffResult diff)
@@ -173,11 +174,11 @@ public static class MarkdownFormatter
             <= -CoverageDiff.MovementEpsilon => "📉",
             _ => "➡️"
         };
-        sb.AppendLine($"## Coverage Diff {icon}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"## Coverage Diff {icon}");
         sb.AppendLine();
         // Null rates render as "-" like the table/JSON formatters: a diff against an
         // empty report is not a comparison, so no percentage may be asserted for it.
-        sb.AppendLine($"**Overall:** {Pct(diff.BeforeRate)} → {Pct(diff.AfterRate)} ({SignedPct(diff.Delta)})");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"**Overall:** {Pct(diff.BeforeRate)} → {Pct(diff.AfterRate)} ({SignedPct(diff.Delta)})");
         sb.AppendLine();
         sb.AppendLine("| File | Before | After | Delta | Change |");
         sb.AppendLine("|------|-------:|------:|------:|--------|");
@@ -185,7 +186,7 @@ public static class MarkdownFormatter
         // Only what moved; the files that stood still are counted, the table's twin of the
         // console diff.
         foreach (var d in diff.Changed)
-            sb.AppendLine($"| {TableCode(d.Path)} | {Pct(d.Before)} | {Pct(d.After)} | {SignedPct(d.Delta)} | {d.Change} |");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"| {TableCode(d.Path)} | {Pct(d.Before)} | {Pct(d.After)} | {SignedPct(d.Delta)} | {d.Change} |");
 
         sb.AppendLine();
         sb.AppendLine(Invariant($"**Unchanged:** {diff.UnchangedCount} {(diff.UnchangedCount == 1 ? "file" : "files")}"));
@@ -223,7 +224,7 @@ public static class MarkdownFormatter
         var lineWord = diff.TotalLineChanges == 1 ? "line" : "lines";
         var fileWord = affected.Count == 1 ? "file" : "files";
         sb.AppendLine();
-        sb.AppendLine($"### Indirect changes ({diff.TotalLineChanges} {lineWord} across {affected.Count} {fileWord})");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"### Indirect changes ({diff.TotalLineChanges} {lineWord} across {affected.Count} {fileWord})");
         sb.AppendLine();
 
         foreach (var d in affected)
@@ -246,7 +247,7 @@ public static class MarkdownFormatter
             if (added       > 0) fragments.Add($"{added} added");
             if (removed     > 0) fragments.Add($"{removed} removed");
 
-            sb.AppendLine($"- {Code(d.Path)}: {string.Join(", ", fragments)}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"- {Code(d.Path)}: {string.Join(", ", fragments)}");
         }
     }
 

@@ -13,8 +13,10 @@ namespace DotCov.Build;
 
 // Fallout reads [Parameter] properties and runs Target properties by reflection, by name
 // (`fallout Coverage`). Fallout itself ships no JetBrains annotations, so [UsedImplicitly] tells
-// Rider which members are entry points instead of dead code.
-class Build : FalloutBuild
+// Rider which members are entry points instead of dead code. A target that no code here names is
+// internal and not private: the compiler's IDE0051 does not read that attribute, and calls an
+// unused private member dead.
+sealed class Build : FalloutBuild
 {
     public static int Main() => Execute<Build>(x => x.Test);
 
@@ -64,7 +66,7 @@ class Build : FalloutBuild
 
     private readonly string _runId = Guid.NewGuid().ToString("N");
     private AbsolutePath ResultsDirectory => RootDirectory / "TestResults" / _runId;
-    private AbsolutePath TestProject => RootDirectory / "tests" / "DotCov.Tests" / "DotCov.Tests.csproj";
+    private static AbsolutePath TestProject => RootDirectory / "tests" / "DotCov.Tests" / "DotCov.Tests.csproj";
     private string Input => Reports is null ? ResultsDirectory.ToString() : Path.GetFullPath(Reports, RootDirectory);
 
     Target Test => d => d
@@ -77,7 +79,7 @@ class Build : FalloutBuild
         .Executes(() => RunTests(coverage: true));
 
     [UsedImplicitly]
-    Target Coverage => d => d
+    internal Target Coverage => d => d
         .Description("Collect coverage, require every src project in it, and enforce line/branch thresholds; --badge-directory draws the verdict")
         .DependsOn(CollectCoverage)
         .Executes(async () =>
@@ -93,13 +95,13 @@ class Build : FalloutBuild
         });
 
     [UsedImplicitly]
-    Target Report => d => d
+    internal Target Report => d => d
         .Description("Collect and display coverage; --format selects table/json/md")
         .DependsOn(CollectCoverage)
         .Executes(() => RunDotCov(["report", Input, "--format", Format]));
 
     [UsedImplicitly]
-    Target Crap => d => d
+    internal Target Crap => d => d
         .Description("Collect method coverage and enforce the CRAP gate")
         .DependsOn(CollectCoverage)
         .Executes(() =>
@@ -111,7 +113,7 @@ class Build : FalloutBuild
         });
 
     [UsedImplicitly]
-    Target Snapshot => d => d
+    internal Target Snapshot => d => d
         .Description("Write snapshot JSON with Git identity under artifacts/<run>/")
         .DependsOn(CollectCoverage)
         .Executes(async () =>
@@ -131,7 +133,7 @@ class Build : FalloutBuild
         });
 
     [UsedImplicitly]
-    Target Diff => d => d
+    internal Target Diff => d => d
         .Description("Compare --before with freshly collected coverage or --reports")
         .Requires(() => Before)
         .DependsOn(CollectCoverage)

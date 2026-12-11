@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using static System.FormattableString;
 
@@ -58,7 +59,7 @@ public static class CrapFormatter
         // Backticked one-line verdict CI logs grep for — rendered here, from the same gate as
         // badge and rows, never spliced on by callers. Same shape as the check summary.
         sb.AppendLine();
-        sb.AppendLine($"`{gate}`");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"`{gate}`");
         return sb.ToString();
     }
 
@@ -71,13 +72,13 @@ public static class CrapFormatter
             _ => " ⚠️",
         };
 
-        sb.AppendLine($"## CRAP Report{badge}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"## CRAP Report{badge}");
         sb.AppendLine();
         sb.AppendLine(Invariant($"**Threshold:** max CRAP {gate.MaxCrap} — CRAP(m) = comp² · (1 − cov)³ + comp"));
         if (gate.Outcome is GateOutcome.NoData or GateOutcome.Disabled)
         {
             sb.AppendLine();
-            sb.AppendLine($"> **No verdict:** {gate.Reason}.");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"> **No verdict:** {gate.Reason}.");
             sb.AppendLine();   // close the blockquote against CommonMark lazy continuation, as MarkdownFormatter does
         }
     }
@@ -111,7 +112,7 @@ public static class CrapFormatter
             sb.AppendLine("### Unscored methods (no complexity source)");
             sb.AppendLine();
             foreach (var u in report.Unscored)
-                sb.AppendLine($"- {MarkdownFormatter.Code(u.Method)} — {u.Reason}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"- {MarkdownFormatter.Code(u.Method)} — {u.Reason}");
         }
 
         if (report.UnmatchedMetricsMembers.Count > 0)
@@ -120,7 +121,7 @@ public static class CrapFormatter
             sb.AppendLine("### Unmatched metrics members");
             sb.AppendLine();
             foreach (var name in report.UnmatchedMetricsMembers)
-                sb.AppendLine($"- {MarkdownFormatter.Code(name)}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"- {MarkdownFormatter.Code(name)}");
         }
     }
 

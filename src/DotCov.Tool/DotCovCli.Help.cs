@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace DotCov.Tool;
@@ -291,7 +292,7 @@ public static partial class DotCovCli
     // The syntax column is 24 wide; continuation lines and the command list align under the text.
     static void AppendOption(StringBuilder sb, OptionHelp option, string? commands)
     {
-        sb.AppendLine($"  {option.Syntax,-24}  {option.Description[0]}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"  {option.Syntax,-24}  {option.Description[0]}");
         AppendLines(sb, [.. option.Description.Skip(1), .. commands is null ? [] : new[] { commands }], new string(' ', 28));
     }
 

@@ -831,7 +831,7 @@ public static partial class DotCovCli
 
         for (var i = 1; i < raw.Length; i++)
         {
-            if (raw[i].StartsWith("--"))
+            if (raw[i].StartsWith("--", StringComparison.Ordinal))
             {
                 if (pendingKey is not null) EndWithoutValue(pendingKey);
                 var key = raw[i][2..];
