@@ -8,7 +8,7 @@
     <CoverletMtpVersion>10.1.1</CoverletMtpVersion>
     <FalloutVersion>10.5.0</FalloutVersion>
     <ANcpLuaAnalyzersVersion>3.0.1</ANcpLuaAnalyzersVersion>
-    <ANcpLuaNetSdkVersion>5.1.13</ANcpLuaNetSdkVersion>
+    <ANcpLuaNetSdkVersion>5.1.19</ANcpLuaNetSdkVersion>
   </PropertyGroup>
 
   <ItemGroup Label="Rule set">
