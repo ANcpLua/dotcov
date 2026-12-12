@@ -48,12 +48,10 @@ Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionP
   </PropertyGroup>
 
   <!-- ANcpLua.Ward: rules for mistakes coding agents make (WD4001 is the ExcludeFromCodeCoverage hygiene that
-       AL1506 of ANcpLua.Analyzers checked until 2026-12-12). Applied to shipping code only; tests opt out. -->
-  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('Tests'))">
-    <PackageReference Include="ANcpLua.Ward">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
+       AL1506 of ANcpLua.Analyzers checked until 2026-12-12). ANcpLua.NET.Sdk 6.1 installs it in every project;
+       it applies to shipping code only, so the tests turn it off. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('Tests'))">
+    <Ward>off</Ward>
+  </PropertyGroup>
 
 </Project>
