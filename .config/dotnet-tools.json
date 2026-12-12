@@ -21,6 +21,13 @@
         "ref"
       ],
       "rollForward": false
+    },
+    "ancplua.ward.cli": {
+      "version": "0.1.0",
+      "commands": [
+        "ward"
+      ],
+      "rollForward": false
     }
   }
 }

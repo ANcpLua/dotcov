@@ -8,7 +8,7 @@
     <MSTestVersion>4.5.3</MSTestVersion>
     <CoverletMtpVersion>10.1.1</CoverletMtpVersion>
     <FalloutVersion>10.5.0</FalloutVersion>
-    <ANcpLuaAnalyzersVersion>3.2.0</ANcpLuaAnalyzersVersion>
+    <ANcpLuaWardVersion>0.1.0</ANcpLuaWardVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,7 +16,7 @@
     <PackageVersion Include="coverlet.MTP" Version="$(CoverletMtpVersion)" />
     <PackageVersion Include="Fallout.Common" Version="$(FalloutVersion)" />
     <PackageVersion Include="Fallout.Components" Version="$(FalloutVersion)" />
-    <PackageVersion Include="ANcpLua.Analyzers" Version="$(ANcpLuaAnalyzersVersion)" />
+    <PackageVersion Include="ANcpLua.Ward" Version="$(ANcpLuaWardVersion)" />
     <!-- Build-script only: tells Rider/ReSharper which members Fallout uses by reflection. -->
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />

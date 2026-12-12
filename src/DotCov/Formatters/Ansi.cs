@@ -33,15 +33,16 @@ public static partial class Ansi
     /// <summary>
     /// Enables virtual-terminal processing on the current Windows console so that ANSI
     /// escape codes are interpreted instead of printed literally. No-op on non-Windows
-    /// and on consoles that don't expose a usable handle (e.g. tests, redirected streams).
+    /// and on consoles that don't expose a usable handle (e.g. tests, redirected streams):
+    /// <see cref="EnableWindowsVt" /> returns early when the handle or the console mode is unavailable.
     /// </summary>
     [ExcludeFromCodeCoverage(Justification =
-        "OS-conditional dispatcher: the non-Windows early return and the Windows try/catch are " +
+        "OS-conditional dispatcher: the non-Windows early return and the Windows call are " +
         "mutually exclusive per platform, so single-OS branch coverage cannot exercise both.")]
     public static void EnableOnWindows()
     {
         if (!OperatingSystem.IsWindows()) return;
-        try { EnableWindowsVt(); } catch { /* console may not be attached — never fatal */ }
+        EnableWindowsVt();
     }
 
     private static string? Env(string name) => Environment.GetEnvironmentVariable(name);
