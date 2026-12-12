@@ -1,12 +1,16 @@
-# Dependency updates. Dependabot holds each new version for its default 3-day cooldown;
-# dependabot-auto-merge.yml merges everything except major bumps once main's required
-# checks pass.
+# Dependency updates. Dependabot holds each new version for a 3-day cooldown, also when none is
+# configured (GitHub's options reference, read 2026-12-13); first-party packages are exempt, so a Ward or
+# ANcpLua.NET.Sdk release arrives the same day. dependabot-auto-merge.yml merges everything except major
+# bumps once main's required checks pass.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
       interval: daily
+    cooldown:
+      default-days: 3
+      exclude: ["ANcpLua.*", "RefTrace"]
     commit-message:
       prefix: deps
   - package-ecosystem: dotnet-sdk
