@@ -1,4 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ANcpLua/renovate-config"]
+  "extends": ["github>ANcpLua/renovate-config"],
+  "packageRules": [
+    {
+      "description": "nuget-publish.yml intentionally pins Python 3.12 to reproduce pydash's published Python 3.12 coverage run and install coverage==7.10.4 (no cp315 wheel on PyPI)",
+      "matchFileNames": [".github/workflows/nuget-publish.yml"],
+      "matchPackageNames": ["python"],
+      "enabled": false
+    }
+  ]
 }
