@@ -18,7 +18,7 @@ def verify(tool: Path, output: Path) -> None:
     root = Path(__file__).resolve().parents[2]
     sdk = json.loads((root / "global.json").read_text())["sdk"]
     packages = ET.parse(root / "Directory.Packages.props").getroot()
-    mstest = packages.findtext("./PropertyGroup/MSTestVersion")
+    mstest = packages.find("./ItemGroup/PackageVersion[@Include='MSTest']").get("Version")
     framework = ET.parse(root / "Directory.Build.props").findtext("./PropertyGroup/TargetFramework")
     (output / "global.json").write_text(json.dumps({
         "sdk": sdk, "test": {"runner": "Microsoft.Testing.Platform"},
