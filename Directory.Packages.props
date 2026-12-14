@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageVersion Include="MSTest" Version="4.5.3" />
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
-    <PackageVersion Include="Fallout.Common" Version="10.5.0" />
+    <PackageVersion Include="Fallout.Common" Version="10.5.1" />
     <PackageVersion Include="Fallout.Components" Version="10.5.0" />
     <!-- Build-script only: tells Rider/ReSharper which members Fallout uses by reflection. -->
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
