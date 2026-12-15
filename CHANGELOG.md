@@ -2,6 +2,13 @@
 
 Release entries are newest first; historical task entries retain their original order.
 
+## 4.8.1 — 2026-12-15
+
+- `DotCov.Fallout` depends on Fallout 10.5.1 (was 10.5.0) and on System.Security.Cryptography.Pkcs and .Xml 11.0.1 (were 10.0.13). The packages still target `net10.0`.
+- Build with ANcpLua.NET.Sdk 6.2.10 and its shared rule set; ANcpLua.Ward replaces ANcpLua.Analyzers.
+- CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged; the 100% line and branch gates still pass.
+- Full notes: [4.8.1](docs/releases/4.8.1.md).
+
 ## 4.8.0 — 2026-12-09
 
 - Build with the .NET 11 SDK: `global.json` pins 11.0.100 with `rollForward` `latestFeature`. The packages still target `net10.0`.

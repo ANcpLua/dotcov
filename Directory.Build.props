@@ -14,7 +14,7 @@
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->
   <PropertyGroup>
-    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.0</VersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.1</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">local</VersionSuffix>
     <Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
     <Version Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
@@ -31,9 +31,9 @@
     <!-- The release's contract changes first, then the fixes with the direction each number moves;
          docs/releases/$(VersionPrefix).md holds the full notes. -->
     <PackageReleaseNotes>
-DotCov 4.8.0 is a toolchain maintenance release: it builds with the .NET 11 SDK (global.json pins 11.0.100, rollForward latestFeature) and ANcpLua.Analyzers 3.0.1.
-DotCov.Tool packs only the tool pointer when no runtime identifier is given, which SDK 11.0.100 needs. The packages still target net10.0.
-CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.7.1.
+DotCov 4.8.1 is a dependency update: DotCov.Fallout now depends on Fallout 10.5.1 and on System.Security.Cryptography.Pkcs and .Xml 11.0.1.
+The packages still target net10.0.
+CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.8.0.
 Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionPrefix).md
     </PackageReleaseNotes>
   </PropertyGroup>
