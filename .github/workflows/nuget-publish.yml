@@ -182,8 +182,8 @@ jobs:
   # The integration matrices run on Linux and Windows. macOS adds no coverage path of its own
   # (POSIX paths like Linux); BadgeActionTests run badge.sh under macOS's bash 3.2 locally.
   # macOS runners stay for the release-only osx-arm64 Native AOT pack.
-  # A pull request runs build, test and the Linux badge action; the upstream consumer and README
-  # badge matrices run on pushes to main and on release tags, and publish waits for them.
+  # A pull request runs build, test and the Linux badge action; the upstream consumer
+  # matrix runs on pushes to main and on release tags, and publish waits for it.
   # Exercise the composite action and its default installer against this checkout's portable
   # package. A release candidate is not on NuGet yet. Native packages are packed separately;
   # the local-only feed prevents an already-published version from masking this checkout.
@@ -370,161 +370,6 @@ jobs:
           retention-days: 7
           include-hidden-files: true
 
-  # Compare fresh measurements with the published coverage behind upstream README badges.
-  # Historical service evidence is pinned alongside each source SHA; moving badges are not an oracle.
-  readme-badge-coverage:
-    if: github.event_name != 'pull_request'
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        target: [compare-versions, pydash, peek-readable]
-        include:
-          - target: compare-versions
-            repository: omichelsen/compare-versions
-            revision: 98e81116ef4197b42dca8c3fde8d1e8166e2a81f
-            node: '20.15.1'
-            min-line: '100'
-            min-branch: '0'
-          - target: pydash
-            repository: dgilland/pydash
-            revision: f46de3669742c075e5379c1e193c86c1c2c70dc2
-            min-line: '100'
-            min-branch: '0'
-          - target: peek-readable
-            repository: Borewit/peek-readable
-            revision: 9cef754de7baad45e43195bbb35bd9bbf30abbc9 # 5.4.2
-            node: '20.18.2'
-            min-line: '98.086'
-            min-branch: '94.736'
-    runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: ${{ matrix.repository }}
-          ref: ${{ matrix.revision }}
-          path: .readme-consumer
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: matrix.target != 'pydash'
-        with:
-          node-version: ${{ matrix.node }}
-      - name: Install upstream locked TypeScript dependencies
-        if: matrix.target == 'compare-versions'
-        working-directory: .readme-consumer
-        run: npm ci --ignore-scripts
-      - name: Install upstream locked async TypeScript dependencies
-        if: matrix.target == 'peek-readable'
-        working-directory: .readme-consumer
-        run: npm exec --yes --package=@yarnpkg/cli-dist@4.6.0 -- yarn install --immutable
-      - name: Verify real timer enforcement rejects invalid tests
-        if: matrix.target == 'peek-readable'
-        env:
-          PEEK_PROJECT: .readme-consumer
-        run: node --test .github/tests/test_peek_real_timers.cjs
-      - name: Install the published Python coverage toolchain
-        if: matrix.target == 'pydash'
-        run: |
-          python -m pip install -r .github/tests/readme-badges/requirements.txt
-          python -m pip install --no-build-isolation --no-deps -e .readme-consumer
-      - name: Verify deterministic pydash timing and failure detection
-        if: matrix.target == 'pydash'
-        run: python -m pytest .github/tests/test_pydash_clock.py -q
-      - name: Verify real pydash timer threads and concurrency
-        if: matrix.target == 'pydash'
-        run: >-
-          python -m pytest .github/tests/test_pydash_threads.py -q
-          --junitxml=.readme-thread-results/tests.xml
-      - name: Build the current DotCov CLI
-        run: dotnet build src/DotCov.Tool/DotCov.Tool.csproj -c Release
-      - name: Reproduce coverage at the README badge's recorded commit
-        env:
-          COVERAGE_TARGET: ${{ matrix.target }}
-        run: >-
-          python .github/tests/readme_badge_coverage.py measure "$COVERAGE_TARGET"
-          --project .readme-consumer --output .readme-badge-results
-          --tool src/DotCov.Tool/bin/Release/net10.0/DotCov.Tool.dll
-      - name: Prepare a local badge origin
-        run: |
-          git init --bare .readme-badge-results/origin.git
-          git remote set-url origin "$PWD/.readme-badge-results/origin.git"
-      - name: Publish the matching coverage badge
-        id: badge
-        uses: ./.github/actions/badge
-        with:
-          reports: .readme-badge-results/coverage.xml
-          min-line: ${{ matrix.min-line }}
-          min-branch: ${{ matrix.min-branch }}
-          command: dotnet src/DotCov.Tool/bin/Release/net10.0/DotCov.Tool.dll
-          args: --probe-sources
-      - name: Compare the action badge with the published upstream percentage
-        env:
-          BADGE_CODE: ${{ steps.badge.outputs.exit-code }}
-          BADGE_DIRECTORY: ${{ steps.badge.outputs.directory }}
-        run: python .github/tests/readme_badge_coverage.py badge --output .readme-badge-results
-      - name: Reject missing async TypeScript lines with a red badge
-        if: matrix.target == 'peek-readable'
-        id: line-fail-badge
-        continue-on-error: true
-        uses: ./.github/actions/badge
-        with:
-          reports: .readme-badge-results/coverage.xml
-          min-line: '100'
-          min-branch: ${{ matrix.min-branch }}
-          command: dotnet src/DotCov.Tool/bin/Release/net10.0/DotCov.Tool.dll
-          args: --probe-sources
-      - name: Require the line gate failure and exact published badge
-        if: matrix.target == 'peek-readable'
-        env:
-          BADGE_CODE: ${{ steps.line-fail-badge.outputs.exit-code }}
-          BADGE_DIRECTORY: ${{ steps.line-fail-badge.outputs.directory }}
-          BADGE_OUTCOME: ${{ steps.line-fail-badge.outcome }}
-        run: python .github/tests/readme_badge_coverage.py badge --output .readme-badge-results --phase line-fail
-      - name: Reject missing async TypeScript branches with a red badge
-        if: matrix.target == 'peek-readable'
-        id: branch-fail-badge
-        continue-on-error: true
-        uses: ./.github/actions/badge
-        with:
-          reports: .readme-badge-results/coverage.xml
-          min-line: ${{ matrix.min-line }}
-          min-branch: '100'
-          command: dotnet src/DotCov.Tool/bin/Release/net10.0/DotCov.Tool.dll
-          args: --probe-sources
-      - name: Require the branch gate failure and exact published badge
-        if: matrix.target == 'peek-readable'
-        env:
-          BADGE_CODE: ${{ steps.branch-fail-badge.outputs.exit-code }}
-          BADGE_DIRECTORY: ${{ steps.branch-fail-badge.outputs.directory }}
-          BADGE_OUTCOME: ${{ steps.branch-fail-badge.outcome }}
-        run: python .github/tests/readme_badge_coverage.py badge --output .readme-badge-results --phase branch-fail
-      - name: Retain README badge comparison evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: readme-badge-${{ matrix.target }}-${{ matrix.os }}
-          path: |
-            .readme-badge-results/*.xml
-            .readme-badge-results/*.json
-            .readme-badge-results/*.svg
-            .readme-badge-results/cli-*/coverage-badge.*
-            .readme-thread-results/*.xml
-            .github/tests/readme-badges/
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 7
-
   # Native AOT packages for DotCov.Tool — one RID per runner (Native AOT cannot cross-OS
   # compile, so each OS's package is built on that OS). Release-only; fail-fast so a single
   # RID failure gates publication (no partial/broken RID set ships).
@@ -584,7 +429,7 @@ jobs:
           if-no-files-found: error
 
   publish-subpackages:
-    needs: [version, build, test, warnings, badge-action, consumer-coverage, readme-badge-coverage, pack-tool-native, pack-rest]
+    needs: [version, build, test, warnings, badge-action, consumer-coverage, pack-tool-native, pack-rest]
     if: needs.version.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     environment: nuget

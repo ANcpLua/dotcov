@@ -20,11 +20,10 @@ description: >-
    - Pull requests run `build`, the Linux/Windows `test` matrix, the Linux `warnings`
      gate (`fallout Warnings`, which runs `ref warnings --gate`), and Linux `badge-action`.
    - Main pushes, version-tag pushes, and manual dispatches also run `badge-action`
-     on Windows and the Linux/Windows `consumer-coverage` and `readme-badge-coverage`
-     matrices. Preserve their pinned upstream revisions, native-count comparisons,
-     README badge evidence, and timer checks in `.github/tests/`.
+     on Windows and the Linux/Windows `consumer-coverage` matrix. Preserve its pinned
+     upstream revisions and native-count comparisons in `.github/tests/`.
    - Only version-tag pushes and manual dispatches pack and publish release packages.
-     `publish-subpackages` needs build, tests, `warnings`, all three integration
+     `publish-subpackages` needs build, tests, `warnings`, both integration
      matrices, and both package jobs. It verifies the six public runtime/library packages
      before `publish-pointer` obtains fresh trusted-publishing credentials in the
      `nuget` environment and pushes `DotCov.Tool`. `verify-published` checks all

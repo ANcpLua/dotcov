@@ -39,7 +39,7 @@ description: >-
    `fallout Test --filter 'FullyQualifiedName~DotCov.Tests.ReleaseVersionTests'`. Tests already compile the
    changed code; do not add a separate build. Keep the full CI release dependencies
    intact: build, Linux/Windows tests, badge-action, consumer-coverage,
-   readme-badge-coverage, pack-tool-native, and pack-rest.
+   pack-tool-native, and pack-rest.
 4. Derive the expected package set from the workflow and
    [tool project](../../../src/DotCov.Tool/DotCov.Tool.csproj). It currently contains
    seven IDs: `DotCov`, `DotCov.Fallout`, `DotCov.Tool`, and `DotCov.Tool.<rid>` for
