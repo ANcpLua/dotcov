@@ -40,7 +40,7 @@ description: >-
    enabled by `-p:Coverage=true`, and 100% line and branch thresholds with every
    `src` project, including `DotCov.CoverageHook`, measured. Missing reports or
    projects cannot produce a pass.
-   Locally, use `fallout Coverage` for fresh coverage or supply one concrete run
+   Locally, use `dotnet fallout Coverage` for fresh coverage or supply one concrete run
    directory with `--reports`. CI's `--reports TestResults --badge-directory badge`
    is valid because its checkout is fresh. The CI coverage gate runs only on Ubuntu;
    the Windows test leg currently cannot produce an instrumented report.

@@ -5,13 +5,13 @@ Before routine verification, choose the matching target:
 
 ```sh
 dotnet tool restore
-fallout Test
-fallout Test --filter 'FullyQualifiedName~DotCov.Tests.FalloutBuildTests'
-fallout Coverage
-fallout Report --format md
-fallout Crap --top 10
-fallout Snapshot
-fallout Warnings
+dotnet fallout Test
+dotnet fallout Test --filter 'FullyQualifiedName~DotCov.Tests.FalloutBuildTests'
+dotnet fallout Coverage
+dotnet fallout Report --format md
+dotnet fallout Crap --top 10
+dotnet fallout Snapshot
+dotnet fallout Warnings
 ```
 
 `Diff` requires `--before` naming an existing Cobertura file or directory.
