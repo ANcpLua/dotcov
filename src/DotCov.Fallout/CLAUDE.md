@@ -1,8 +1,7 @@
 # Fallout commands
 
 Run sequentially from the repository root; Fallout shares a build log per checkout.
-Use the `fallout` skill when changing build targets
-or the component. Before routine verification, choose the matching target:
+Before routine verification, choose the matching target:
 
 ```sh
 dotnet tool restore
