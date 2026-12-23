@@ -2,6 +2,12 @@
 
 Release entries are newest first; historical task entries retain their original order.
 
+## 4.8.2 — 2026-12-23
+
+- `DotCov.Fallout` pins transitive `YamlDotNet` to `18.1.2` (was `16.3.0` via Fallout 10.5.1), addressing `GHSA-r5w3-c3gf-w53h` (`NU1903`). The packages still target `net10.0`.
+- Build with ANcpLua.NET.Sdk 6.2.23 (was 6.2.10); CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.8.1.
+- Full notes: [4.8.2](docs/releases/4.8.2.md).
+
 ## 4.8.1 — 2026-12-15
 
 - `DotCov.Fallout` depends on Fallout 10.5.1 (was 10.5.0) and on System.Security.Cryptography.Pkcs and .Xml 11.0.1 (were 10.0.13). The packages still target `net10.0`.
