@@ -16,12 +16,16 @@ tests or build code.
 ## Skills
 
 [.agents/skills.json](.agents/skills.json) points `agy` directly at `.claude/skills`
-without symlinks (verified 2026-12-23 on `agy`):
+without symlinks (verified 2026-12-23 on `agy`). Load the matching skill before
+starting that work:
 
-- Code reviews: [behavioral-review](.claude/skills/behavioral-review/SKILL.md)
-- GitHub Actions, Renovate, and badge action edits: [dotcov-ci-workflows](.claude/skills/dotcov-ci-workflows/SKILL.md)
-- Release preparation, tags, and NuGet verification: [dotcov-release](.claude/skills/dotcov-release/SKILL.md)
-- Consumer-repository DotCov usage (hosted here for downstream repos, not for
+- **Code reviews (diffs, PRs, snippets, audits):** load [behavioral-review](.claude/skills/behavioral-review/SKILL.md)
+  first — it owns DotCov's full defect checklist (gate exit codes, stream/hook
+  ownership, branch owners, Fallout boundaries, test isolation) and read-only
+  verification steps.
+- **GitHub Actions, Renovate, and badge action edits:** load [dotcov-ci-workflows](.claude/skills/dotcov-ci-workflows/SKILL.md)
+- **Release preparation, tags, and NuGet verification:** load [dotcov-release](.claude/skills/dotcov-release/SKILL.md)
+- **Consumer-repository DotCov usage** (hosted here for downstream repos, not for
   maintaining DotCov itself): [dotcov](.claude/skills/dotcov/SKILL.md)
 
 ## Build, tests, and gates
@@ -51,19 +55,6 @@ heavy dotnet fallout Warnings
   (MSBuild + Rider inspections under `ANcpLua.NET.Sdk`'s shared rule set). Fix
   findings at the reported line rather than suppressing them.
 - Leave formatting and lint checks to CI.
-
-## Code Review Rules
-
-- Flag successful gates without a measured pass (missing inputs, `NoData`, and
-  disabled thresholds are not passes; exit status and summaries agree; merge only
-  reports from the intended measurement run).
-- Flag lost source diagnostics or changed stream ownership (preserve warnings through
-  file and method paths; dispose streams opened by `ReportInput`, keep caller-supplied
-  streams owned by the caller).
-- Flag tests that bypass the behavior they claim to protect (exercise CLI and Fallout
-  contracts through real entry points, isolate process-global state, and reap owned
-  children before workspace cleanup; an async assertion alone is not a reason to make
-  a synchronous API async).
 
 ## Landing and CI
 
