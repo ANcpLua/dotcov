@@ -35,4 +35,16 @@ public sealed class JsonFormatterEdgeTests
         Assert.IsFalse(file.TryGetProperty("lineRate", out _));
         Assert.IsFalse(root.GetProperty("summary").TryGetProperty("lineRate", out _));
     }
+
+    [TestMethod]
+    public void Format_PassingRateWithinFloatingPointEpsilonOfThreshold_IsNotFloored()
+    {
+        // 7 / 100_000 = 0.00007 -> rate * 100 in binary floating point is slightly below 0.007,
+        // yet GateResult.MeetsThreshold passes; JSON summary must use normal rounding, not flooring.
+        var report = new CoverageReport([new FileCoverage("src/A.cs", 7, 100_000, 0, 0)]);
+        var gate = report.Evaluate(minLinePercent: 0.007);
+        Assert.AreEqual(GateOutcome.Pass, gate.Outcome);
+        var root = JsonDocument.Parse(JsonFormatter.Format(report, gate, "check")).RootElement;
+        Assert.AreEqual(0.01, root.GetProperty("summary").GetProperty("lineRate").GetDouble());
+    }
 }

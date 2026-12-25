@@ -37,8 +37,11 @@ public sealed class CliTestCommandTests(TestContext testContext) : IDisposable
     [TestMethod]
     [DataRow("App.Tests.csproj", "--project")]
     [DataRow("App.sln", "--solution")]
+    [DataRow("App.SLN", "--solution")]
     [DataRow("App.slnx", "--solution")]
+    [DataRow("App.SLNX", "--solution")]
     [DataRow("App.slnf", "--solution")]
+    [DataRow("App.SLNF", "--solution")]
     [Timeout(60_000, CooperativeCancellation = true)]
     public async Task GlobalJsonTestingPlatform_UsesTheCoverageExtension(string target, string option)
     {
@@ -66,6 +69,19 @@ public sealed class CliTestCommandTests(TestContext testContext) : IDisposable
         Assert.Contains("test --results-directory \"", run.StdOut);
         Assert.Contains($"{Created("src/App.Tests/TestResults")}\" {TestingPlatformCoverage}", run.StdOut);
         AssertNotEvaluated(run);
+    }
+
+    [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task WorkingDirectoryContainingPathSeparator_IsolatesStartupHookInTempDirectory()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        var dir = _ws.CreateDirectory($"dir{Path.PathSeparator}sub");
+        var run = await Dotcov(dir, new Dictionary<string, string?>(), cancellationToken, "test", "missing.csproj", "--min-line", "80");
+        AssertNotEvaluated(run);
+        var runDir = Directory.GetDirectories(Path.Combine(dir, "TestResults")).Single();
+        Assert.IsFalse(File.Exists(Path.Combine(runDir, "DotCov.CoverageHook.dll")),
+            "Hook must be staged outside a results path containing Path.PathSeparator.");
     }
 
     [TestMethod]

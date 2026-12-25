@@ -391,4 +391,33 @@ public sealed class CodeMetricsReaderEdgeTests
         var error = Assert.ThrowsExactly<XmlException>(() => ParseRaw(xml));
         Assert.Contains("256 levels", error.Message);
     }
+
+    [TestMethod]
+    public void SelfClosingNamespace_DoesNotCorruptFollowingNamespace()
+    {
+        var members = ParseRaw($"""
+            <Namespace Name="MyApp">
+              <Types>
+                <NamedType Name="First"><Members><Method Name="void First.A()">{Metric3}</Method></Members></NamedType>
+              </Types>
+              <Namespace Name="Empty" />
+              <Types>
+                <NamedType Name="Second"><Members><Method Name="void Second.B()">{Metric3}</Method></Members></NamedType>
+              </Types>
+            </Namespace>
+            """);
+        Assert.AreSequenceEqual(["MyApp.First", "MyApp.Second"], members.Select(m => m.TypeName), SequenceOrder.InAnyOrder);
+    }
+
+    [TestMethod]
+    public void UnmatchedClosingAngleBracketInTypeName_PreservesTrailingCharacters()
+    {
+        var members = ParseRaw($"""
+            <Namespace Name="MyApp"><Types>
+              <NamedType Name="Outer&gt;Inner"><Members><Method Name="void Outer.M()">{Metric3}</Method></Members></NamedType>
+            </Types></Namespace>
+            """);
+        var member = Assert.ContainsSingle(members);
+        Assert.AreEqual("MyApp.OuterInner", member.TypeName);
+    }
 }

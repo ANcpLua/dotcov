@@ -233,7 +233,9 @@ internal static partial class MethodSignatures
         var types = new List<string>();
         foreach (var parameter in BalancedText.SplitTopLevel(parameters))
         {
-            var unbracketed = parameter.StartsWith('[') ? parameter[1..^1] : parameter;
+            var unbracketed = parameter.StartsWith('[') && parameter.EndsWith(']')
+                ? parameter[1..^1]
+                : parameter;
             var equals = BalancedText.LastIndexOfTopLevel(unbracketed, '=');
             var declaration = equals < 0 ? unbracketed : unbracketed[..equals].TrimEnd();
             var visualBasic = VisualBasicParameter().Match(declaration);

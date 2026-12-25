@@ -604,7 +604,7 @@ public static partial class DotCovCli
             File.WriteAllText(Path.Combine(directory, BadgeFormatter.JsonFileName), json);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             stderr.WriteLine($"error: could not write the badge to '{directory}': {ex.Message}");
             return false;

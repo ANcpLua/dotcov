@@ -267,4 +267,42 @@ public sealed class CoverageReportEdgeTests
         Assert.IsNull(gate.LineRate);
         Assert.IsNull(gate.BranchRate);
     }
+
+    [TestMethod]
+    public void Merge_BranchCountsExceedingInt32_ThrowsInvalidDataException()
+    {
+        var a = new FileCoverage("src/A.cs", 1, 1, int.MaxValue, int.MaxValue)
+        {
+            LineHits = new Dictionary<int, int> { [1] = 1 },
+            BranchesByLine = new Dictionary<int, (int Covered, int Total)> { [1] = (int.MaxValue, int.MaxValue) }
+        };
+        var b = new FileCoverage("src/A.cs", 1, 1, 1, 1)
+        {
+            LineHits = new Dictionary<int, int> { [2] = 1 },
+            BranchesByLine = new Dictionary<int, (int Covered, int Total)> { [2] = (1, 1) }
+        };
+        var ex = Assert.ThrowsExactly<InvalidDataException>(() => a.MergeWith(b));
+        Assert.Contains("exceeds Int32 range", ex.Message);
+    }
+
+    [TestMethod]
+    public void LineRanges_FormatWithIntMaxValue_DoesNotOverflow()
+    {
+        var report = new CoverageReport([
+            new FileCoverage("src/A.cs", 0, 2, 0, 0)
+            {
+                UncoveredLines = [int.MaxValue - 1, int.MaxValue, int.MaxValue]
+            },
+            new FileCoverage("src/B.cs", 0, 1, 0, 0)
+            {
+                UncoveredLines = [int.MaxValue, int.MaxValue]
+            }
+        ]);
+        var files = System.Text.Json.JsonDocument.Parse(DotCov.Formatters.JsonFormatter.Format(report))
+            .RootElement.GetProperty("files");
+        Assert.AreEqual($"{int.MaxValue - 1}-{int.MaxValue}", files[0].GetProperty("uncovered").GetString());
+        Assert.AreEqual(
+            int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            files[1].GetProperty("uncovered").GetString());
+    }
 }

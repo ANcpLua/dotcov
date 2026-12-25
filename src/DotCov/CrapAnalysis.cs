@@ -579,13 +579,13 @@ public static class CrapAnalysis
         public (double Coverage, int StartLine, IReadOnlyList<int> Uncovered) LineStats()
         {
             var hit = 0;
-            var start = 0;
+            var start = int.MaxValue;
             var uncovered = new List<int>();
             foreach (var (line, hits) in Lines)
             {
                 if (hits > 0) hit++;
                 else uncovered.Add(line);
-                if (start is 0 || line < start) start = line;
+                if (line < start) start = line;
             }
             uncovered.Sort();
             return ((double)hit / Lines.Count, start, uncovered);

@@ -38,15 +38,36 @@ public static partial class DotCovCli
         // The Microsoft static tracker buffers hits privately on Unix. Its timer and normal
         // ProcessExit flush do not finalize a fast unhandled child exception. Ship a managed
         // startup hook with this run so the real counters are published before termination.
-        var hook = Path.Combine(results, "DotCov.CoverageHook.dll");
-        await using (var resource = typeof(DotCovCli).Assembly.GetManifestResourceStream("DotCov.CoverageHook.dll")!)
-        await using (var destination = File.Create(hook))
-            await resource.CopyToAsync(destination);
-
+        // DOTNET_STARTUP_HOOKS splits on Path.PathSeparator (':' on Unix, ';' on Windows), so place
+        // the hook in a safe temp folder if the working directory contains that separator.
+        string? tempHookDirectory = null;
+        string hookDirectory;
+        if (results.Contains(Path.PathSeparator))
+        {
+            tempHookDirectory = Path.Combine(Path.GetTempPath(), "dotcov-hook-" + Guid.NewGuid().ToString("N"));
+            hookDirectory = Directory.CreateDirectory(tempHookDirectory).FullName;
+        }
+        else
+        {
+            hookDirectory = results;
+        }
+        var hook = Path.Combine(hookDirectory, "DotCov.CoverageHook.dll");
         int exitCode;
-        await using (var file = logFile is null ? null : new StreamWriter(logFile))
+        try
+        {
+            await using (var resource = typeof(DotCovCli).Assembly.GetManifestResourceStream("DotCov.CoverageHook.dll")!)
+            await using (var destination = File.Create(hook))
+                await resource.CopyToAsync(destination);
+
+            await using var file = logFile is null ? null : new StreamWriter(logFile);
             exitCode = await RunDotNet(TestArguments(opts.GetValueOrDefault("file"), results, forwarded),
                 file ?? stdout, opts.ContainsKey("no-color"), hook);
+        }
+        finally
+        {
+            if (tempHookDirectory is not null)
+                Directory.Delete(tempHookDirectory, recursive: true);
+        }
 
         // Coverage from a failed run measures tests that did not pass; it is not evaluated. Its
         // own exit code keeps a failing test apart from a report dotcov could not read.
@@ -87,7 +108,7 @@ public static partial class DotCovCli
         if (target is not null)
         {
             if (testingPlatform)
-                arguments.Add(Path.GetExtension(target) is ".sln" or ".slnx" or ".slnf" ? "--solution" : "--project");
+                arguments.Add(IsSolutionExtension(Path.GetExtension(target)) ? "--solution" : "--project");
             arguments.Add(target);
         }
 
@@ -98,6 +119,11 @@ public static partial class DotCovCli
         arguments.AddRange(forwarded);
         return arguments;
     }
+
+    static bool IsSolutionExtension(string extension) =>
+        string.Equals(extension, ".sln", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(extension, ".slnx", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(extension, ".slnf", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether `dotnet test` runs Microsoft.Testing.Platform here, decided as the SDK decides it

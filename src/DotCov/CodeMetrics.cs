@@ -161,11 +161,15 @@ public static partial class CodeMetricsReader
         switch (reader.LocalName)
         {
             case "Namespace":
-                // The writer names namespaces with ToDisplayString(), which spells the global
-                // namespace "<global namespace>"; IL names its types with no prefix at all.
-                var ns = reader.GetAttribute("Name") ?? "";
-                state.Namespace = ns is GlobalNamespaceDisplay ? "" : ns;
-                state.CachedType = null;
+                // Empty elements raise no EndElement, so only a real subtree sets the active namespace.
+                if (!reader.IsEmptyElement)
+                {
+                    // The writer names namespaces with ToDisplayString(), which spells the global
+                    // namespace "<global namespace>"; IL names its types with no prefix at all.
+                    var ns = reader.GetAttribute("Name") ?? "";
+                    state.Namespace = ns is GlobalNamespaceDisplay ? "" : ns;
+                    state.CachedType = null;
+                }
                 break;
 
             case "NamedType":
@@ -335,7 +339,7 @@ public static partial class CodeMetricsReader
         foreach (var c in name)
         {
             if (c is '<') { depth++; continue; }
-            if (c is '>') { depth--; continue; }
+            if (c is '>') { if (depth > 0) depth--; continue; }
             if (depth is 0) buffer[length++] = c;
         }
         return new string(buffer[..length]);

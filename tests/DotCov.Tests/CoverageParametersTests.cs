@@ -181,4 +181,17 @@ public sealed class GitHubStepSummaryTests(TestContext testContext) : IDisposabl
     public void TryAppend_PathIsDirectory_ReturnsFalseWithoutThrowing() => Assert.IsFalse(GitHubStepSummary.TryAppend(_ws.Root, "# md"));
     [TestMethod]
     public void TryAppend_MissingParentDirectory_ReturnsFalseWithoutThrowing() => Assert.IsFalse(GitHubStepSummary.TryAppend(_ws.PathOf("no-such-dir/summary.md"), "# md"));
+
+    [TestMethod]
+    public void CoverageBadgeAndJson_InvalidOrRootPaths_ReturnFalseWithoutThrowing()
+    {
+        var gate = Reports.Single("src/A.cs", 1, 1).Evaluate(80);
+        Assert.IsFalse(CoverageBadge.TryWrite("bad\0dir", gate, out var badgeErr, _ws.Root));
+        Assert.IsNotNull(badgeErr);
+        Assert.IsFalse(CoverageJsonFile.TryWrite("bad\0file.json", "{}", out var jsonErr, _ws.Root));
+        Assert.IsNotNull(jsonErr);
+        var root = Path.GetPathRoot(_ws.Root)!;
+        Assert.IsFalse(CoverageJsonFile.TryWrite(root, "{}", out var rootErr, _ws.Root));
+        Assert.IsNotNull(rootErr);
+    }
 }

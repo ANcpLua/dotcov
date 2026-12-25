@@ -456,18 +456,24 @@ public readonly record struct FileCoverage(
         {
             var methods = new Dictionary<int, (int Covered, int Total)>();
             var summary = new Dictionary<int, (int Covered, int Total)>();
+            var methodLines = new HashSet<int>();
+            foreach (var (origin, data) in group)
+                if (origin.Method is not null)
+                    methodLines.UnionWith(data.BranchesByLine.Keys);
+
             foreach (var (origin, data) in group)
             {
                 foreach (var (line, b) in data.BranchesByLine)
                 {
                     var target = origin.Method is null ? summary : methods;
-                    var observation = origin.Method is null && group.Any(pair => pair.Key.Method is not null && pair.Value.BranchesByLine.ContainsKey(line))
-                        ? data.Data.RawBranchesByLine[line] : b;
+                    var hasMethodOwner = origin.Method is null && methodLines.Contains(line);
+                    var observation = hasMethodOwner ? data.Data.RawBranchesByLine[line] : b;
                     var prior = target.GetValueOrDefault(line);
-                    target[line] = (prior.Covered + observation.Covered, prior.Total + observation.Total);
+                    target[line] = (AddBranchCount(prior.Covered, observation.Covered),
+                        AddBranchCount(prior.Total, observation.Total));
                     // A summary's condition numbers cannot identify a particular method when
                     // several methods share the line. Flatten only a single effective owner.
-                    if (origin.Method is null && group.Any(pair => pair.Key.Method is not null && pair.Value.BranchesByLine.ContainsKey(line)))
+                    if (hasMethodOwner)
                         continue;
                     owners[line] = owners.GetValueOrDefault(line) + 1;
                     if (data.ConditionsByLine.TryGetValue(line, out var detail)) conditions[line] = detail;
@@ -481,7 +487,7 @@ public readonly record struct FileCoverage(
             foreach (var (line, b) in methods)
             {
                 var prior = branches.GetValueOrDefault(line);
-                branches[line] = (prior.Covered + b.Covered, prior.Total + b.Total);
+                branches[line] = (AddBranchCount(prior.Covered, b.Covered), AddBranchCount(prior.Total, b.Total));
             }
         }
         if (origins.TryGetValue(Unattributed, out var fallback))
@@ -699,8 +705,8 @@ public readonly record struct FileCoverage(
         var partialBranches = new List<BranchDetail>();
         foreach (var (line, b) in presented.OrderBy(static kv => kv.Key))
         {
-            branchesHit += b.Covered;
-            branchesTotal += b.Total;
+            branchesHit = AddBranchCount(branchesHit, b.Covered);
+            branchesTotal = AddBranchCount(branchesTotal, b.Total);
             if (b.Covered < b.Total)
                 partialBranches.Add(new BranchDetail(line, b.Covered, b.Total));
         }
@@ -722,6 +728,14 @@ public readonly record struct FileCoverage(
             StrictlyHitLines = strict,
             PartiallyHitLines = partial
         };
+    }
+
+    private static int AddBranchCount(int current, int delta)
+    {
+        var sum = (long)current + delta;
+        if (sum > int.MaxValue)
+            throw new InvalidDataException($"Accumulated branch count ({sum}) exceeds Int32 range.");
+        return (int)sum;
     }
 }
 

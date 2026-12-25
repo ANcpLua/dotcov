@@ -43,6 +43,28 @@ public sealed class CrapFormatterEdgeTests
     }
 
     [TestMethod]
+    public void Json_OffenderJustAboveMax_CeilsAboveThresholdWhilePassingRounds()
+    {
+        // complexity 6, 23 of 182 lines hit: CRAP = 36 · (159/182)³ + 6 = 30.003784 — rounds
+        // to 30.00 at two decimals even though it exceeds max 30.
+        var report = CrapAnalysis.Analyze([Method("MyApp.A", "Borderline", 6, hit: 23, total: 182)]);
+        var failing = report.Evaluate(30);
+        Assert.AreEqual(GateOutcome.Fail, failing.Outcome);
+        var failRoot = JsonDocument.Parse(CrapFormatter.FormatJson(report, failing)).RootElement;
+        Assert.AreEqual(30.01, failRoot.GetProperty("gate").GetProperty("worstScore").GetDouble());
+        var failMethod = failRoot.GetProperty("methods")[0];
+        Assert.AreEqual(30.01, failMethod.GetProperty("crap").GetDouble());
+        Assert.IsTrue(failMethod.GetProperty("aboveThreshold").GetBoolean());
+
+        var passing = report.Evaluate(31);
+        var passRoot = JsonDocument.Parse(CrapFormatter.FormatJson(report, passing)).RootElement;
+        Assert.AreEqual(30.0, passRoot.GetProperty("gate").GetProperty("worstScore").GetDouble());
+        var passMethod = passRoot.GetProperty("methods")[0];
+        Assert.AreEqual(30.0, passMethod.GetProperty("crap").GetDouble());
+        Assert.IsFalse(passMethod.GetProperty("aboveThreshold").GetBoolean());
+    }
+
+    [TestMethod]
     public void Table_OffenderExactlyOnATenth_IsNotRaisedAnotherTenth()
     {
         // complexity 5, coverage 0: CRAP is exactly 30. Against max 29 it exceeds, and its

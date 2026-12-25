@@ -72,6 +72,8 @@ public sealed class CrapSignatureMatchingTests
     [TestMethod]
     [DataRow("void A.M(int)", "(System.Int32)")]
     [DataRow("void A.M)", "(System.Int32)")]
+    [DataRow("void A.M([)", "(System.Int32)")]
+    [DataRow("void A.M([In] int x)", "(System.Int32)")]
     [DataRow("void A.M(One.Widget x)", "(Other.Widget)")]
     [DataRow("void A.M(int x)", "invalid)")]
     [DataRow("void A.M(int x)", "(invalid")]

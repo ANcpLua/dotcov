@@ -154,7 +154,8 @@ public static class CrapFormatter
             else writer.WriteNull("maxCrap");
             writer.WriteNumber("scoredMethods", gate.ScoredMethods);
             writer.WriteNumber("aboveThreshold", gate.AboveThreshold);
-            if (gate.WorstScore is { } worst) writer.WriteNumber("worstScore", Round(worst));
+            if (gate.WorstScore is { } worst)
+                writer.WriteNumber("worstScore", ScoreForJson(worst, gate.MaxCrap));
             writer.WriteString("reason", gate.ToString());
             writer.WriteEndObject();
 
@@ -167,7 +168,7 @@ public static class CrapFormatter
                 writer.WriteNumber("line", m.StartLine);
                 writer.WriteNumber("complexity", m.Complexity);
                 writer.WriteNumber("coverage", Round(m.Coverage * 100));
-                writer.WriteNumber("crap", Round(m.Score));
+                writer.WriteNumber("crap", ScoreForJson(m.Score, gate.MaxCrap));
                 writer.WriteBoolean("aboveThreshold", CrapAnalysis.Exceeds(m.Score, gate.MaxCrap));
                 writer.WriteString("complexitySource",
                     m.ComplexitySource is CrapComplexitySource.CoverageReport ? "coverageReport" : "metricsFile");
@@ -232,6 +233,13 @@ public static class CrapFormatter
                 sb.AppendLine(pen.Dim($"  {name}"));
         }
     }
+
+    // Failing scores round up toward the verdict so JSON never displays a failing CRAP score
+    // equal to maxCrap (matching CrapAnalysis.DisplayScore and JsonFormatter's FloorToHundredth).
+    private static double ScoreForJson(double score, double maxCrap) =>
+        CrapAnalysis.Exceeds(score, maxCrap)
+            ? Math.Ceiling(score * 100 - GateResult.RateEpsilon) / 100
+            : Round(score);
 
     private static double Round(double value) => Math.Round(value, 2, MidpointRounding.ToEven);
 }

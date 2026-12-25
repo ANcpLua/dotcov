@@ -242,7 +242,10 @@ public static class JsonFormatter
 
     /// <summary>A rate as a percentage: floored when below <paramref name="floorBelow"/>, rounded otherwise.</summary>
     private static void WriteReportRate(Utf8JsonWriter writer, string name, double rate, double? floorBelow) =>
-        writer.WriteNumber(name, rate * 100 < floorBelow ? GateResult.FloorToHundredth(rate * 100) : Pct(rate));
+        writer.WriteNumber(name,
+            floorBelow is { } min && !GateResult.MeetsThreshold(rate, min)
+                ? GateResult.FloorToHundredth(rate * 100)
+                : Pct(rate));
 
     private static void WriteFile(Utf8JsonWriter writer, FileCoverage f, double? lineFloorBelow, double? branchFloorBelow)
     {

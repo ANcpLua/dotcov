@@ -17,7 +17,7 @@ internal static class LineRanges
         foreach (var line in lines.Order())
         {
             // A repeated number extends nothing; the next one up extends the run.
-            if (start is not null && line <= end + 1)
+            if (start is not null && (line <= end || line == end + 1))
             {
                 end = Math.Max(end, line);
                 continue;

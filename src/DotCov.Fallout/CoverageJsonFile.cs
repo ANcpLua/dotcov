@@ -9,16 +9,19 @@ namespace DotCov.Fallout;
 /// </summary>
 internal static class CoverageJsonFile
 {
-    public static bool TryWrite(string path, string json, [NotNullWhen(false)] out string? error)
+    public static bool TryWrite(string path, string json, [NotNullWhen(false)] out string? error,
+        string basePath)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, json);
+            var resolved = Path.GetFullPath(path, basePath);
+            if (Path.GetDirectoryName(resolved) is { Length: > 0 } dir)
+                Directory.CreateDirectory(dir);
+            File.WriteAllText(resolved, json);
             error = null;
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             error = e.Message;
             return false;

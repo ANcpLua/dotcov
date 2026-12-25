@@ -121,7 +121,7 @@ process exit are preserved.
 | 1 | `FAIL` | Below a threshold |
 | 2 | `error:` | Usage: unknown command or option, invalid value, no threshold |
 | 3 | `NODATA` | Nothing to judge: no lines measured, an unscored method, an unresolved file |
-| 4 | `DISABLED` | Every threshold is 0, so the gate cannot fail |
+| 4 | `DISABLED` | Every threshold is 0, or `--max-crap` is infinite, so the gate cannot fail |
 | 5 | `error:` | A report or file could not be read, written or uploaded |
 | 6 | `error:` | `dotcov test`: the test run failed; coverage was not evaluated |
 

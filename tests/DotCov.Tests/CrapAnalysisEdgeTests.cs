@@ -360,6 +360,14 @@ public sealed class CrapAnalysisEdgeTests
         Assert.IsFalse(filtered.Exclusion.IsActive);
     }
 
+    [TestMethod]
+    public void Analyze_MethodWithLineZero_PreservesZeroAsStartLine()
+    {
+        var report = CrapAnalysis.Analyze([Method("MyApp.A", "Synthesized", "()", complexity: 2, lines: [(0, 1), (10, 1)])]);
+        var method = Assert.ContainsSingle(report.Methods);
+        Assert.AreEqual(0, method.StartLine);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
     private static MethodCoverage Method(string className, string methodName, string signature, int? complexity, (int Line, int Hits)[] lines, string file = "src/A.cs")
     {
