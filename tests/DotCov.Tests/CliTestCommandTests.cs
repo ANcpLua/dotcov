@@ -85,6 +85,111 @@ public sealed class CliTestCommandTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [Timeout(60_000, CooperativeCancellation = true)]
+    public async Task TempHookCleanupFailure_DoesNotMaskTestRunOutcome()
+    {
+        var cancellationToken = testContext.CancellationToken;
+        var dir = _ws.CreateDirectory($"dir{Path.PathSeparator}cleanup");
+        var report = _ws.Write("report.xml", """
+            <coverage line-rate="1" branch-rate="1" lines-covered="1" lines-valid="1" branches-covered="0" branches-valid="0">
+              <packages><package name="App"><classes><class name="App.C" filename="C.cs">
+                <lines><line number="1" hits="1" branch="false" /></lines>
+              </class></classes></package></packages>
+            </coverage>
+            """);
+
+        // 1. Trigger IOException (DirectoryNotFoundException) when the temp hook directory disappears before finally.
+        var removeDotnet = WriteHookMutatingDotnet("fake-remove", report, removeHookDir: true, markerFile: null);
+        var removedRun = await Dotcov(dir, new Dictionary<string, string?> { ["DOTNET_HOST_PATH"] = removeDotnet },
+            cancellationToken, "test", "--min-line", "100");
+        Assert.AreEqual(0, removedRun.ExitCode, removedRun.Output);
+
+        // 2. Trigger UnauthorizedAccessException when the temp hook directory cannot be deleted in finally.
+        var marker = _ws.PathOf("locked-hook-dir.txt");
+        var lockDotnet = WriteHookMutatingDotnet("fake-lock", report, removeHookDir: false, markerFile: marker);
+        try
+        {
+            var lockedRun = await Dotcov(dir, new Dictionary<string, string?> { ["DOTNET_HOST_PATH"] = lockDotnet },
+                cancellationToken, "test", "--min-line", "100");
+            Assert.AreEqual(0, lockedRun.ExitCode, lockedRun.Output);
+        }
+        finally
+        {
+            if (File.Exists(marker))
+            {
+                var hookDir = (await File.ReadAllTextAsync(marker, CancellationToken.None)).Trim();
+                if (Directory.Exists(hookDir))
+                {
+                    if (OperatingSystem.IsWindows())
+                    {
+                        foreach (var file in Directory.GetFiles(hookDir))
+                            File.SetAttributes(file, FileAttributes.Normal);
+                    }
+                    else
+                    {
+                        File.SetUnixFileMode(hookDir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                    }
+                    Directory.Delete(hookDir, recursive: true);
+                }
+            }
+        }
+    }
+
+    private string WriteHookMutatingDotnet(string name, string report, bool removeHookDir, string? markerFile)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var hookAction = removeHookDir
+                ? """
+                  for %%F in ("%DOTNET_STARTUP_HOOKS%") do rmdir /s /q "%%~dpF"
+                  """
+                : $"""
+                  for %%F in ("%DOTNET_STARTUP_HOOKS%") do (
+                    echo %%~dpF> "{markerFile}"
+                    attrib +r "%%~fF"
+                  )
+                  """;
+            return _ws.Write($"{name}.cmd", $"""
+                @echo off
+                {hookAction}
+                :next
+                if "%~1"=="" exit /b 1
+                if "%~1"=="--results-directory" (
+                  copy /y "{report}" "%~2\coverage.cobertura.xml" >nul
+                  exit /b 0
+                )
+                shift
+                goto next
+                """.ReplaceLineEndings("\r\n"));
+        }
+
+        var unixAction = removeHookDir
+            ? """
+              hook_dir="$(dirname "$DOTNET_STARTUP_HOOKS")"
+              rm -rf "$hook_dir"
+              """
+            : $"""
+              hook_dir="$(dirname "$DOTNET_STARTUP_HOOKS")"
+              printf '%s\n' "$hook_dir" > "{markerFile}"
+              chmod 0500 "$hook_dir"
+              """;
+        var path = _ws.Write(name, $"""
+            #!/bin/sh
+            {unixAction}
+            while [ "$#" -gt 0 ]; do
+              if [ "$1" = "--results-directory" ]; then
+                cp "{report}" "$2/coverage.cobertura.xml"
+                exit 0
+              fi
+              shift
+            done
+            exit 1
+            """.ReplaceLineEndings("\n"));
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return path;
+    }
+
+    [TestMethod]
     [DataRow("{ }")]
     [DataRow("""{ "test": { "runner": 5 } }""")]
     [DataRow("""{ "test": """)]
