@@ -14,7 +14,7 @@
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->
   <PropertyGroup>
-    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.2</VersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.3</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">local</VersionSuffix>
     <Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
     <Version Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
@@ -31,9 +31,8 @@
     <!-- The release's contract changes first, then the fixes with the direction each number moves;
          docs/releases/$(VersionPrefix).md holds the full notes. -->
     <PackageReleaseNotes>
-DotCov 4.8.2 is a dependency security update: DotCov.Fallout now pins transitive YamlDotNet to 18.1.2 (GHSA-r5w3-c3gf-w53h, resolving NU1903 from Fallout 10.5.1's YamlDotNet 16.3.0).
-The packages still target net10.0.
-CLI behavior, coverage gates, exit codes and JSON output contracts are unchanged from 4.8.1.
+DotCov 4.8.3 hardens CRAP/JSON percentage rounding, Cobertura/code-metrics XML parsing, and Fallout/CLI startup-hook path handling (including best-effort Windows cleanup of temporary hook directories).
+The packages still target net10.0; CLI exit codes and JSON schemas are unchanged from 4.8.2.
 Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionPrefix).md
     </PackageReleaseNotes>
   </PropertyGroup>

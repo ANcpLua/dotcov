@@ -2,6 +2,12 @@
 
 Release entries are newest first; historical task entries retain their original order.
 
+## 4.8.3 — 2026-12-26
+
+- Harden CRAP/JSON rounding, Cobertura and code-metrics XML parsing, and Fallout/CLI startup-hook path handling (including best-effort cleanup when a Windows build worker still holds the temporary hook DLL open).
+- Build with `ANcpLua.NET.Sdk` 6.2.26 (was 6.2.23); packages still target `net10.0` with unchanged CLI exit codes and JSON schemas.
+- Full notes: [4.8.3](docs/releases/4.8.3.md).
+
 ## 4.8.2 — 2026-12-23
 
 - `DotCov.Fallout` pins transitive `YamlDotNet` to `18.1.2` (was `16.3.0` via Fallout 10.5.1), addressing `GHSA-r5w3-c3gf-w53h` (`NU1903`). The packages still target `net10.0`.
