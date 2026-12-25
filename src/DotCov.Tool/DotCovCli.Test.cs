@@ -66,7 +66,19 @@ public static partial class DotCovCli
         finally
         {
             if (tempHookDirectory is not null)
-                Directory.Delete(tempHookDirectory, recursive: true);
+            {
+                try
+                {
+                    Directory.Delete(tempHookDirectory, recursive: true);
+                }
+                catch (IOException)
+                {
+                    // Best-effort cleanup: on Windows a child build worker may still hold the hook DLL open.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+            }
         }
 
         // Coverage from a failed run measures tests that did not pass; it is not evaluated. Its
