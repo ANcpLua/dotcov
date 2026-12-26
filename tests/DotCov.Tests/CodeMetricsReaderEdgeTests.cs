@@ -420,4 +420,14 @@ public sealed class CodeMetricsReaderEdgeTests
         var member = Assert.ContainsSingle(members);
         Assert.AreEqual("MyApp.OuterInner", member.TypeName);
     }
+
+    [TestMethod]
+    [DataRow("get", "get")]
+    [DataRow("Foo get", "get")]
+    public void AccessorKeywordWithoutLeadingDot_IsNotParsedAsAccessor(string display, string expectedName)
+    {
+        var member = One(ParseMethod(display));
+        Assert.AreEqual(expectedName, member.MemberName);
+        Assert.AreEqual(CodeMetricsMemberKind.Method, member.Kind);
+    }
 }

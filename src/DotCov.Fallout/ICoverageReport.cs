@@ -122,15 +122,15 @@ public interface ICoverageReport : IFalloutBuild
             // replaces a green badge. Unlike the summary, a badge is the verdict: a pass that
             // cannot write it fails, as in the CLI, rather than leave the previous badge standing.
             string? badgeError = null;
-            if (BadgeDirectory is { Length: > 0 } badgeDirectory &&
-                !CoverageBadge.TryWrite(badgeDirectory, gate, out badgeError, RootDirectory))
-                Log.Error("Could not write coverage badge to {Directory}: {Error}", badgeDirectory, badgeError);
+            if (!string.IsNullOrWhiteSpace(BadgeDirectory) &&
+                !CoverageBadge.TryWrite(BadgeDirectory, gate, out badgeError, RootDirectory))
+                Log.Error("Could not write coverage badge to {Directory}: {Error}", BadgeDirectory, badgeError);
 
             // Like the badge: written for every outcome, and a pass that cannot write it fails.
             string? jsonError = null;
-            if (JsonPath is { Length: > 0 } jsonPath &&
-                !CoverageJsonFile.TryWrite(jsonPath, json.Value, out jsonError, RootDirectory))
-                Log.Error("Could not write coverage JSON to {Path}: {Error}", jsonPath, jsonError);
+            if (!string.IsNullOrWhiteSpace(JsonPath) &&
+                !CoverageJsonFile.TryWrite(JsonPath, json.Value, out jsonError, RootDirectory))
+                Log.Error("Could not write coverage JSON to {Path}: {Error}", JsonPath, jsonError);
 
             switch (gate.Outcome)
             {

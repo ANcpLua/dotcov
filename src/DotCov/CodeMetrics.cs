@@ -420,7 +420,11 @@ public static partial class CodeMetricsReader
         if (arity is not null || !AccessorPrefixes.TryGetValue(segment, out var prefix))
             return false;
 
-        var owner = LastDotSegment(head[..(head.Length - segment.Length - 1)]);
+        var separatorIndex = head.Length - segment.Length - 1;
+        if (separatorIndex < 0 || head[separatorIndex] != '.')
+            return false;
+
+        var owner = LastDotSegment(head[..separatorIndex]);
         if (owner.StartsWith("this[", StringComparison.Ordinal))
         {
             if (owner.EndsWith(']'))

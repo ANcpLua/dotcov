@@ -27,10 +27,12 @@ internal static class PathIdentity
     /// </summary>
     internal static string NormalizeRoot(string root)
     {
-        root = UppercaseDriveLetter(RemoveDotSegments(root.Trim().Replace('\\', '/')));
+        root = RemoveDotSegments(root.Trim().Replace('\\', '/'));
         while (root.Length > 1 && root.EndsWith('/'))
             root = root[..^1];
-        return root;
+        return root.Length == 2 && root[1] == ':' && char.IsAsciiLetterLower(root[0])
+            ? char.ToUpperInvariant(root[0]) + root[1..]
+            : UppercaseDriveLetter(root);
     }
 
     /// <summary>

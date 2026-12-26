@@ -483,4 +483,27 @@ public sealed class CorePathIdentityTests(TestContext testContext)
         Assert.IsEmpty(report.Warnings);
         Assert.AreEqual("C:/app/main.py", Assert.ContainsSingle(report.Files).Path);
     }
+
+    [TestMethod]
+    public void Parse_BareLowercaseDriveRootWithoutSlash_NormalizesToUppercaseDriveRoot()
+    {
+        var report = ParseXml("""
+            <?xml version="1.0"?>
+            <coverage><sources><source>c:</source><source>C:\</source></sources>
+            <packages><package><classes>
+              <class name="X" filename="app\main.py"><lines><line number="1" hits="1" branch="false" /></lines></class>
+            </classes></package></packages></coverage>
+            """);
+        Assert.AreEqual("C:", Assert.ContainsSingle(report.SourceRoots));
+        Assert.IsEmpty(report.Warnings);
+        Assert.AreEqual("C:/app/main.py", Assert.ContainsSingle(report.Files).Path);
+    }
+
+    [TestMethod]
+    public void Parse_TwoCharRelativeSourceRoot_IsNotDriveLetterUppercased()
+    {
+        var report = ParseXml(Doc(["ab"], "src/main.py"));
+        Assert.AreEqual("ab", Assert.ContainsSingle(report.SourceRoots));
+        Assert.AreEqual("ab/src/main.py", Assert.ContainsSingle(report.Files).Path);
+    }
 }

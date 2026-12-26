@@ -580,9 +580,9 @@ public static partial class DotCovCli
     /// </summary>
     static bool TryGetBadgeDir(Dictionary<string, string> opts, TextWriter stderr)
     {
-        if (!opts.TryGetValue("badge-dir", out var directory) || directory.Length > 0) return true;
+        if (!opts.TryGetValue("badge-dir", out var directory) || !string.IsNullOrWhiteSpace(directory)) return true;
 
-        stderr.WriteLine("error: Invalid --badge-dir value: '' (expected a directory).");
+        stderr.WriteLine($"error: Invalid --badge-dir value: '{directory}' (expected a directory).");
         return false;
     }
 
@@ -699,7 +699,7 @@ public static partial class DotCovCli
         {
             File.AppendAllText(summaryPath, markdown);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             // The summary is decoration; a bad GITHUB_STEP_SUMMARY path must not change the
             // command's verdict or exit code.
@@ -750,10 +750,13 @@ public static partial class DotCovCli
         var accepted = AcceptedOptions[command];
         foreach (var (key, value) in parsed.Values)
         {
-            if (!accepted.Contains(key)) throw UnknownOption(command, key, value);
+            if (!accepted.Contains(key)) throw UnknownOption(command, key);
             if (value.Length is 0 && (IsPathSlot(command, key) || key.Equals("metrics", StringComparison.OrdinalIgnoreCase)))
                 throw new UsageError("missing path: the path argument is empty.");
         }
+
+        if (parsed.ExtraPositionals.Count > 0)
+            throw UnexpectedArgument(command, parsed.ExtraPositionals[0]);
 
         if (parsed.WithoutValue.Count > 0)
             throw parsed.WithoutValue[0];
@@ -761,19 +764,17 @@ public static partial class DotCovCli
         RejectInvalidValues(parsed.Values);
     }
 
-    /// <summary>The error for an option the command does not take, worded for what it most likely is.</summary>
-    static UsageError UnknownOption(string command, string key, string value)
-    {
-        // Parse files every positional argument beyond the ones a command takes as "arg<N>".
-        if (key.StartsWith("arg", StringComparison.Ordinal) &&
-            int.TryParse(key.AsSpan(3), NumberStyles.None, CultureInfo.InvariantCulture, out _))
-            return new UsageError($"Unexpected argument '{value}' for '{command}'." + command switch
-            {
-                "test" => " Pass dotnet test arguments after '--'.",
-                "version" or "help" => "",
-                _ => " To merge several reports, pass their directory."
-            });
+    static UsageError UnexpectedArgument(string command, string value) =>
+        new($"Unexpected argument '{value}' for '{command}'." + command switch
+        {
+            "test" => " Pass dotnet test arguments after '--'.",
+            "version" or "help" => "",
+            _ => " To merge several reports, pass their directory."
+        });
 
+    /// <summary>The error for an option the command does not take, worded for what it most likely is.</summary>
+    static UsageError UnknownOption(string command, string key)
+    {
         // An option the command takes, written with '=': the space-separated form works, unless
         // the flag takes no value, when the value would become a stray positional argument.
         var equalsSign = key.IndexOf('=');
@@ -818,13 +819,14 @@ public static partial class DotCovCli
     /// unknown name can still be reported by name).
     /// </summary>
     sealed record ParsedArguments(
-        Dictionary<string, string> Values, List<UsageError> Unknown, List<UsageError> WithoutValue);
+        Dictionary<string, string> Values, List<UsageError> Unknown, List<UsageError> WithoutValue, List<string> ExtraPositionals);
 
     static ParsedArguments Parse(string command, string[] raw)
     {
         var parsed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var unknown = new List<UsageError>();
         var withoutValue = new List<UsageError>();
+        var extraPositionals = new List<string>();
         var positionals = Positionals(command);
         string? pendingKey = null;
         var positional = 0;
@@ -858,14 +860,17 @@ public static partial class DotCovCli
                 if (raw[i].StartsWith('-'))
                     unknown.Add(UnknownOptionError(command, raw[i], raw[i].TrimStart('-'),
                         command is "test" ? "Pass dotnet test arguments after '--'." : null));
-                parsed[positional < positionals.Length ? positionals[positional] : $"arg{positional}"] = raw[i];
+                if (positional < positionals.Length)
+                    parsed[positionals[positional]] = raw[i];
+                else
+                    extraPositionals.Add(raw[i]);
                 positional++;
             }
         }
 
         if (pendingKey is not null) EndWithoutValue(pendingKey);
 
-        return new ParsedArguments(parsed, unknown, withoutValue);
+        return new ParsedArguments(parsed, unknown, withoutValue, extraPositionals);
 
         void EndWithoutValue(string key)
         {

@@ -101,6 +101,16 @@ public sealed class CliBadgeTests : IDisposable
     }
 
     [TestMethod]
+    public async Task Check_WhitespaceBadgeDir_FailsBeforeReadingTheReport()
+    {
+        var missing = _ws.PathOf("missing.xml");
+        var(code, stdout, stderr) = await Run("check", missing, "--min-line", "80", "--badge-dir", "   ");
+        Assert.AreEqual(2, code);
+        Assert.IsEmpty(stdout);
+        Assert.AreEqual($"error: Invalid --badge-dir value: '   ' (expected a directory).{Environment.NewLine}", stderr);
+    }
+
+    [TestMethod]
     public async Task Test_EmptyBadgeDir_FailsBeforeAnyTestRuns()
     {
         var(code, stdout, stderr) = await Run("test", "--min-line", "80", "--badge-dir", "");

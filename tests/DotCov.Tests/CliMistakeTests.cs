@@ -56,6 +56,13 @@ public sealed class CliMistakeTests(TestContext testContext)
     }
 
     [TestMethod]
+    public async Task UnknownOption_ArgNumber_IsReportedAsUnknownOption_NotUnexpectedPositional()
+    {
+        var(code, stdout, stderr) = await Run("report", "missing.xml", "--arg0", "foo");
+        AssertTwoLineError(code, stdout, stderr, "Unknown option '--arg0' for 'report'.", ReportOptions);
+    }
+
+    [TestMethod]
     public async Task SingleDashSpelling_IsCorrectedToTheDoubleDashOption()
     {
         var(code, stdout, stderr) = await Run("report", "missing.xml", "-format", "json");
