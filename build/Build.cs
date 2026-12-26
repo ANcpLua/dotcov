@@ -5,6 +5,7 @@ using DotCov.Tool;
 using Fallout.Common;
 using Fallout.Common.Git;
 using Fallout.Common.IO;
+using Fallout.Common.Tooling;
 using JetBrains.Annotations;
 using Serilog;
 using static Fallout.Common.Tools.DotNet.DotNetTasks;
@@ -152,6 +153,84 @@ sealed class Build : FalloutBuild
             var solution = RootDirectory / "DotCov.slnx";
             DotNet($"tool run ref -- warnings \"{solution}\" --gate --configuration {Configuration}", workingDirectory: RootDirectory);
         });
+
+    private static readonly string[] PureCoreTypes =
+    [
+        "DotCov.AmbiguousFile",
+        "DotCov.BalancedText",
+        "DotCov.BranchCoverage",
+        "DotCov.BranchDetail",
+        "DotCov.BranchOrigin",
+        "DotCov.CodeMetricsMember",
+        "DotCov.CoverageDiff",
+        "DotCov.CoverageDiffResult",
+        "DotCov.CoverageReport",
+        "DotCov.CoverageSnapshot",
+        "DotCov.CoverageWarning",
+        "DotCov.CrapAnalysis*",
+        "DotCov.CrapGateResult",
+        "DotCov.CrapMethod",
+        "DotCov.CrapReport",
+        "DotCov.CrapUnscoredMethod",
+        "DotCov.ExclusionRules",
+        "DotCov.ExitCodes",
+        "DotCov.FileCoverage",
+        "DotCov.FileDelta",
+        "DotCov.FileExclusion",
+        "DotCov.FileIdentity",
+        "DotCov.GateResult",
+        "DotCov.LineDelta*",
+        "DotCov.MethodCoverage",
+        "DotCov.MethodCoverageReport",
+        "DotCov.MethodIdentity",
+        "DotCov.MethodKey",
+        "DotCov.MethodSignatures",
+        "DotCov.PathIdentity",
+        "DotCov.ReportParseException",
+        "DotCov.ReportPattern",
+        "DotCov.SyntheticOrigin",
+        "DotCov.UndeclaredSourceRootException",
+        "DotCov.Formatters.AnsiPen",
+        "DotCov.Formatters.BadgeFormatter",
+        "DotCov.Formatters.CrapFormatter",
+        "DotCov.Formatters.FormatterOrdering",
+        "DotCov.Formatters.LineRanges",
+        "DotCov.Formatters.MarkdownFormatter",
+        "DotCov.Formatters.OffenderText",
+        "DotCov.Formatters.TableFormatter"
+    ];
+
+    [UsedImplicitly]
+    internal Target Purity => d => d
+        .Description("Fail on any side effect in DotCov's pure functional core (ref effects --pure) or FP0901 suppressions")
+        .Executes(() =>
+        {
+            DotNet($"build src/DotCov/DotCov.csproj -c {Configuration}", workingDirectory: RootDirectory);
+            var assembly = RootDirectory / "src" / "DotCov" / "bin" / Configuration / "net10.0" / "DotCov.dll";
+            var arguments = new ArgumentStringHandler(0, 0, out _);
+            arguments.AppendLiteral("tool run ref -- effects ");
+            arguments.AppendFormatted(assembly);
+            arguments.AppendLiteral(" --pure");
+            foreach (var type in PureCoreTypes)
+            {
+                arguments.AppendLiteral(" --type ");
+                arguments.AppendFormatted(type);
+            }
+            DotNet(arguments, workingDirectory: RootDirectory);
+            AssertNoPuritySuppressions();
+        });
+
+    private static void AssertNoPuritySuppressions()
+    {
+        var offenders = Directory.EnumerateFiles(RootDirectory / "src", "*.cs", SearchOption.AllDirectories)
+            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(static path => File.ReadAllText(path).Contains("\"FP0901", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.True(offenders.Length is 0,
+            $"FP0901 source suppression is forbidden in src/: {string.Join(", ", offenders)}");
+    }
 
     private void RunTests(bool coverage)
     {

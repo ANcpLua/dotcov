@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using System.Text;
 
@@ -7,7 +8,7 @@ namespace DotCov;
 // erase namespaces, generic arguments, array ranks, or by-ref markers to force a match.
 internal static partial class MethodSignatures
 {
-    private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
+    private static readonly FrozenDictionary<string, string> Aliases = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["bool"] = "System.Boolean", ["byte"] = "System.Byte", ["sbyte"] = "System.SByte",
         ["short"] = "System.Int16", ["ushort"] = "System.UInt16", ["int"] = "System.Int32",
@@ -16,8 +17,8 @@ internal static partial class MethodSignatures
         ["decimal"] = "System.Decimal", ["string"] = "System.String", ["object"] = "System.Object",
         ["dynamic"] = "System.Object", ["void"] = "System.Void",
         ["nint"] = "System.IntPtr", ["nuint"] = "System.UIntPtr"
-    };
-    private static readonly Dictionary<string, string> VisualBasicAliases = new(StringComparer.Ordinal)
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+    private static readonly FrozenDictionary<string, string> VisualBasicAliases = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Boolean"] = "System.Boolean", ["Byte"] = "System.Byte", ["SByte"] = "System.SByte",
         ["Short"] = "System.Int16", ["UShort"] = "System.UInt16", ["Integer"] = "System.Int32",
@@ -25,7 +26,7 @@ internal static partial class MethodSignatures
         ["Char"] = "System.Char", ["Single"] = "System.Single", ["Double"] = "System.Double",
         ["Decimal"] = "System.Decimal", ["String"] = "System.String", ["Object"] = "System.Object",
         ["Date"] = "System.DateTime"
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
     [GeneratedRegex(@"(?<![\w@.])\w+", RegexOptions.CultureInvariant)]
     private static partial Regex TypeWords();
 
@@ -331,7 +332,7 @@ internal static partial class MethodSignatures
             else if (c == ')')
             {
                 var frame = frames.Pop();
-                TrimTupleName(output, frame.ElementStart);
+                output.Length = TrimmedTupleLength(output, frame.ElementStart);
                 output.Append('>', frame.RestDepth + 1);
                 if (frame.Nullable)
                 {
@@ -341,7 +342,7 @@ internal static partial class MethodSignatures
             }
             else if (c == ',' && frames.TryPeek(out var frame) && frame.Angle == angle && frame.Array == array)
             {
-                TrimTupleName(output, frame.ElementStart);
+                output.Length = TrimmedTupleLength(output, frame.ElementStart);
                 output.Append(',');
                 if (frame.Items++ % 7 is 0)
                 {
@@ -365,17 +366,17 @@ internal static partial class MethodSignatures
         return output.ToString();
     }
 
-    private static void TrimTupleName(StringBuilder output, int start)
+    private static int TrimmedTupleLength(StringBuilder output, int start)
     {
         var end = output.Length;
         while (end > start && char.IsWhiteSpace(output[end - 1])) end--;
         if (end == start) throw new InvalidDataException("Tuple element is empty.");
         var word = end;
         while (word > start && (char.IsLetterOrDigit(output[word - 1]) || output[word - 1] is '_' or '@')) word--;
-        if (word == end || word == start || !char.IsWhiteSpace(output[word - 1])) return;
+        if (word == end || word == start || !char.IsWhiteSpace(output[word - 1])) return output.Length;
         var prefix = word;
         while (prefix > start && char.IsWhiteSpace(output[prefix - 1])) prefix--;
-        if (prefix > start) output.Length = prefix;
+        return prefix > start ? prefix : output.Length;
     }
 
     private static string NormalizeType(string type)

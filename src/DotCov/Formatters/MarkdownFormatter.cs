@@ -58,7 +58,7 @@ public static class MarkdownFormatter
 
         sb.AppendLine(CultureInfo.InvariantCulture, $"## Coverage Report{Badge(gate)}");
         sb.AppendLine();
-        AppendSummary(sb, report, gate, thresholdLine, floorLine, floorBranch);
+        sb.Append(RenderSummary(report, gate, thresholdLine, floorLine, floorBranch));
 
         sb.AppendLine();
         sb.AppendLine("| File | Lines | Line % | Branches | Branch % |");
@@ -77,18 +77,19 @@ public static class MarkdownFormatter
         }
 
         if (offenders is { } list)
-            AppendOffenders(sb, report, list.Gate, list.Top);
+            sb.Append(RenderOffenders(report, list.Gate, list.Top));
 
-        AppendWarnings(sb, report);
+        sb.Append(RenderWarnings(report));
 
         return sb.ToString();
     }
 
-    private static void AppendOffenders(StringBuilder sb, CoverageReport report, GateResult gate, int top)
+    private static string RenderOffenders(CoverageReport report, GateResult gate, int top)
     {
         var offenders = report.Offenders(gate);
-        if (offenders.Count is 0) return;
+        if (offenders.Count is 0) return "";
 
+        var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine(CultureInfo.InvariantCulture, $"### Files below {OffenderText.Dimensions(gate)} threshold");
         sb.AppendLine();
@@ -104,6 +105,8 @@ public static class MarkdownFormatter
             sb.AppendLine();
             sb.AppendLine(Invariant($"_… {offenders.Count - top} more files_"));
         }
+
+        return sb.ToString();
     }
 
     private static string Badge(GateResult? gate) => gate?.Outcome switch
@@ -115,9 +118,10 @@ public static class MarkdownFormatter
         _ => "",
     };
 
-    private static void AppendSummary(
-        StringBuilder sb, CoverageReport report, GateResult? gate, string? thresholdLine, bool floorLine, bool floorBranch)
+    private static string RenderSummary(
+        CoverageReport report, GateResult? gate, string? thresholdLine, bool floorLine, bool floorBranch)
     {
+        var sb = new StringBuilder();
         sb.AppendLine(report.LineRate is { } lr
             ? Invariant($"**Line coverage:** {Percent(lr, floorLine)} ({report.TotalLinesHit}/{report.TotalLines})")
             : "**Line coverage:** no data - the report contains no measured lines");
@@ -137,6 +141,8 @@ public static class MarkdownFormatter
 
         if (thresholdLine is not null)
             sb.AppendLine(thresholdLine);
+
+        return sb.ToString();
     }
 
     private static string FileRow(FileCoverage f, GateResult? gate, bool floorLine, bool floorBranch)
@@ -151,15 +157,17 @@ public static class MarkdownFormatter
         return $"| {TableCode(f.Path)} | {f.LinesHit}/{f.LinesTotal} | {Pct(f.LineRate, floorFileLine)} | {branches} | {Pct(f.BranchRate, floorFileBranch)} |";
     }
 
-    private static void AppendWarnings(StringBuilder sb, CoverageReport report)
+    private static string RenderWarnings(CoverageReport report)
     {
-        if (report.Warnings.Count is 0) return;
+        if (report.Warnings.Count is 0) return "";
 
+        var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine("### Warnings");
         sb.AppendLine();
         foreach (var w in report.Warnings)
             sb.AppendLine(CultureInfo.InvariantCulture, $"- {Code($"{w.File}:{w.Line}")} — {w.Kind}: {w.Detail}");
+        return sb.ToString();
     }
 
     public static string FormatDiff(CoverageDiffResult diff)
@@ -191,7 +199,7 @@ public static class MarkdownFormatter
         sb.AppendLine();
         sb.AppendLine(Invariant($"**Unchanged:** {diff.UnchangedCount} {(diff.UnchangedCount == 1 ? "file" : "files")}"));
 
-        AppendIndirectChanges(sb, diff);
+        sb.Append(RenderIndirectChanges(diff));
 
         return sb.ToString();
     }
@@ -213,14 +221,15 @@ public static class MarkdownFormatter
     private static string SignedPct(double? delta) =>
         delta is { } d ? Invariant($"{(d >= 0 ? "+" : "")}{d * 100:F1}%") : "-";
 
-    private static void AppendIndirectChanges(StringBuilder sb, CoverageDiffResult diff)
+    private static string RenderIndirectChanges(CoverageDiffResult diff)
     {
         // Codecov-style "indirect changes" surface: lines whose hit/miss state flipped
         // inside files that exist on both sides of the diff. Most often signals removed
         // tests, dependency upgrades that change execution paths, or upstream regressions.
         var affected = diff.WithLineChanges.ToList();
-        if (affected.Count is 0) return;
+        if (affected.Count is 0) return "";
 
+        var sb = new StringBuilder();
         var lineWord = diff.TotalLineChanges == 1 ? "line" : "lines";
         var fileWord = affected.Count == 1 ? "file" : "files";
         sb.AppendLine();
@@ -249,6 +258,8 @@ public static class MarkdownFormatter
 
             sb.AppendLine(CultureInfo.InvariantCulture, $"- {Code(d.Path)}: {string.Join(", ", fragments)}");
         }
+
+        return sb.ToString();
     }
 
     /// <summary>

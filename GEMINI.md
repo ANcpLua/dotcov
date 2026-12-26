@@ -44,6 +44,7 @@ dotnet tool restore
 heavy dotnet fallout Test --filter 'FullyQualifiedName~DotCov.Tests.<Class>'
 heavy dotnet fallout Coverage
 heavy dotnet fallout Warnings
+heavy dotnet fallout Purity
 ```
 
 - **Coverage (`dotnet fallout Coverage`):** enables Coverlet MTP (`-p:Coverage=true`
@@ -54,6 +55,10 @@ heavy dotnet fallout Warnings
 - **Warnings (`dotnet fallout Warnings`):** runs `ref warnings --gate` in `Release`
   (MSBuild + Rider inspections under `ANcpLua.NET.Sdk`'s shared rule set). Fix
   findings at the reported line rather than suppressing them.
+- **Purity (`dotnet fallout Purity`):** runs `ref effects --pure` on `DotCov`'s 42 pure
+  core types (all domain, analysis, and non-streaming formatter types) and fails on any
+  `FP0901` suppression in `src/`; `ANcpLua.Fprog.Analyzers` (`PrivateAssets="all"`)
+  checks `[Fprog.FunctionalCore]` types during compilation.
 - Leave formatting and lint checks to CI.
 
 ## Landing and CI

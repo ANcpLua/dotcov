@@ -12,4 +12,8 @@
     <PackageTags>$(PackageTags);xml;parser;aot;library</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="ANcpLua.Fprog.Analyzers" PrivateAssets="all" />
+  </ItemGroup>
+
 </Project>

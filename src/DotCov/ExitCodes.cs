@@ -5,6 +5,7 @@ namespace DotCov;
 /// <c>gate.exitCode</c> every JSON gate object carries, so a caller can tell a failed gate from
 /// one that could not measure or was never armed without parsing any text.
 /// </summary>
+[Fprog.FunctionalCore]
 public static class ExitCodes
 {
     /// <summary>A measured pass.</summary>

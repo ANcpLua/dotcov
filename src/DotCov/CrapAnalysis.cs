@@ -43,6 +43,7 @@ public readonly record struct CrapMethod(
 }
 
 /// <summary>A method that has coverage but could not be scored, and why. Listed, never dropped.</summary>
+[Fprog.FunctionalCore]
 public readonly record struct CrapUnscoredMethod(string Method, string File, string Reason);
 
 /// <summary>
@@ -260,18 +261,15 @@ public static class CrapAnalysis
         IReadOnlyList<CodeMetricsMember>? metricsMembers,
         IReadOnlyList<MethodCoverage> excludedMethods)
     {
-        var order = FoldRawEntries(methods);            // 1. raw coverage → logical source methods
-        FoldSyntheticGroups(order);                     // 2. state machines/lambdas → their origin
-
-        var excluded = FoldRawEntries(excludedMethods);
-        FoldSyntheticGroups(excluded);
+        var order = FoldSyntheticGroups(FoldRawEntries(methods));
+        var excluded = FoldSyntheticGroups(FoldRawEntries(excludedMethods));
         metricsMembers = PrepareMetrics(metricsMembers, order.Concat(excluded));
         var metricSignatures = metricsMembers?.Select(static m => MethodSignatures.Metrics(m.DisplayName)).ToArray() ?? [];
         var qualifications = MethodSignatures.TypeQualifications(order.Concat(excluded).Select(static m => m.Signature),
             metricSignatures);
-        foreach (var logical in order.Concat(excluded))
-            logical.Signature = MethodSignatures.QualifyTypes(logical.Signature, qualifications);
-        var nullableIdentities = new MethodSignatures.NullableIdentities(order.Concat(excluded).Select(m => m.Signature));
+        order = order.Select(l => l with { Signature = MethodSignatures.QualifyTypes(l.Signature, qualifications) }).ToList();
+        excluded = excluded.Select(l => l with { Signature = MethodSignatures.QualifyTypes(l.Signature, qualifications) }).ToList();
+        var nullableIdentities = new MethodSignatures.NullableIdentities(order.Concat(excluded).Select(static m => m.Signature));
         var signatures = metricSignatures.Select(s => MethodSignatures.ResolveNullable(
             MethodSignatures.QualifyTypes(s, qualifications, fromMetrics: true), nullableIdentities)).ToArray();
         var consumed = new HashSet<int>();
@@ -283,26 +281,26 @@ public static class CrapAnalysis
         var excludedMetricsIndex = IndexMetrics(metricsMembers, signatures, onlyWithoutSource: true);
         // Different raw signatures/files can have the same available metrics identity.
         // Account for that identity once, even when every candidate is a zero-body declaration.
-        foreach (var logical in excluded.Where(static l => !l.FoldedAway)
-                     .DistinctBy(static l => (l.Name.TypeIdentity, MethodIdentity.MetricsMemberName(l.Name.Method), l.Arity, l.Signature)))
-            MatchExcludedMetrics(logical, excludedMetricsIndex, consumed);
+        foreach (var logical in excluded.DistinctBy(static l =>
+                     (l.Name.TypeIdentity, MethodIdentity.MetricsMemberName(l.Name.Method), l.Arity, l.Signature)))
+            if (MatchExcludedMetrics(logical, excludedMetricsIndex) is { } matched) consumed.Add(matched);
 
-        var (scored, unscored) = ScoreMethods(order, metricsMembers, metricsIndex, consumed); // 3. resolve comp, score
-        ReconcileConstructorPairs(order, metricsMembers, consumed);
-        ReconcileSyntheticOverloads(order, metricsIndex, consumed);
-        var unmatched = CollectUnmatched(metricsMembers, consumed);               // 4. honesty channel
+        var (scored, unscored, scoredConsumed) = ScoreMethods(order, metricsMembers, metricsIndex, consumed);
+        scoredConsumed.UnionWith(ReconcileConstructorPairs(order, metricsMembers));
+        scoredConsumed.UnionWith(ReconcileSyntheticOverloads(order, metricsIndex));
+        var unmatched = CollectUnmatched(metricsMembers, scoredConsumed);
 
         return new CrapReport(scored, unscored, unmatched);
     }
 
     // Roslyn displays static and parameterless instance constructors identically. Only a
     // complete, measured pair in the same type and file proves both indistinguishable rows.
-    private static void ReconcileConstructorPairs(List<LogicalMethod> order,
-        IReadOnlyList<CodeMetricsMember>? members, HashSet<int> consumed)
+    private static List<int> ReconcileConstructorPairs(List<LogicalMethod> order, IReadOnlyList<CodeMetricsMember>? members)
     {
-        if (members is null) return;
+        if (members is null) return [];
+        var matched = new List<int>();
         var pairs = order.Where(static method => method is
-                { FoldedAway: false, Lines.Count: > 0, Signature: "", Name.Method: ".ctor" or ".cctor" })
+                { Lines.Count: > 0, Signature: "", Name.Method: ".ctor" or ".cctor" })
             .GroupBy(static method => method.Name.TypeIdentity)
             .Where(static group => group.Count() == 2 &&
                 group.Select(method => method.Name.Method).Distinct().Count() == 2 &&
@@ -319,21 +317,18 @@ public static class CrapAnalysis
             if (!pairs.TryGetValue(group.Key, out var file) || !candidates.All(entry =>
                     string.IsNullOrWhiteSpace(entry.Member.File) || entry.Member.File is "UNKNOWN" ||
                     PathIdentity.NormalizeRoot(entry.Member.File) == file)) continue;
-            foreach (var entry in candidates) consumed.Add(entry.Index);
+            foreach (var entry in candidates) matched.Add(entry.Index);
         }
+        return matched;
     }
 
     // Scoring may conservatively take the maximum complexity of several candidates.
     // Exclusions cannot use that fallback: consuming siblings would hide missing coverage.
     // Without source-file/signature identity, only a unique compatible member is proven.
-    private static void MatchExcludedMetrics(
-        LogicalMethod logical,
-        MetricsIndex metricsIndex,
-        HashSet<int> consumed)
+    private static int? MatchExcludedMetrics(LogicalMethod logical, MetricsIndex metricsIndex)
     {
         var key = $"{logical.Name.TypeIdentity}|{MethodIdentity.MetricsMemberName(logical.Name.Method)}";
-        var compatible = CompatibleMetrics(metricsIndex, key, logical.Arity, logical.Signature, logical.File);
-        if (compatible.UniqueMember is { } index) consumed.Add(index);
+        return CompatibleMetrics(metricsIndex, key, logical.Arity, logical.Signature, logical.File).UniqueMember;
     }
 
     // Async and iterator overloads often reach coverage only as state machines, which carry no
@@ -342,9 +337,10 @@ public static class CrapAnalysis
     // the largest candidate complexity, so pairing them cannot lower a score.
     // Rows without a source file belong to no file in particular, so they serve a member's
     // bodies only when a single file holds such bodies.
-    private static void ReconcileSyntheticOverloads(List<LogicalMethod> order, MetricsIndex index, HashSet<int> consumed)
+    private static List<int> ReconcileSyntheticOverloads(List<LogicalMethod> order, MetricsIndex index)
     {
-        var buckets = order.Where(static m => !m.FoldedAway)
+        var matched = new List<int>();
+        var buckets = order
             .GroupBy(static m => (m.Name.TypeIdentity, Member: MethodIdentity.MetricsMemberName(m.Name.Method), m.File))
             .Where(static g => g.Count() > 1 && g.All(static m => m.Folded))
             .Select(static g => (Key: $"{g.Key.TypeIdentity}|{g.Key.Member}", g.Key.File, Count: g.Count()))
@@ -355,8 +351,9 @@ public static class CrapAnalysis
             var scoped = index.ByFile.GetValueOrDefault(PathIdentity.NormalizeRoot(file));
             var sourceless = filesPerKey[key] == 1 ? index.Rows.GetValueOrDefault(key, []) : [];
             var rows = sourceless.Concat(scoped?.Rows.GetValueOrDefault(key, []) ?? []).ToArray();
-            if (rows.Length == count) consumed.UnionWith(rows);
+            if (rows.Length == count) matched.AddRange(rows);
         }
+        return matched;
     }
 
     private static IReadOnlyList<CodeMetricsMember>? PrepareMetrics(
@@ -420,7 +417,7 @@ public static class CrapAnalysis
     /// </summary>
     private static List<LogicalMethod> FoldRawEntries(IReadOnlyList<MethodCoverage> methods)
     {
-        var byKey = new Dictionary<(MethodName Name, string Discriminator), LogicalMethod>();
+        var byKey = new Dictionary<(MethodName Name, string Discriminator), int>();
         var order = new List<LogicalMethod>();
 
         foreach (var mc in methods)
@@ -435,20 +432,25 @@ public static class CrapAnalysis
             var name = new MethodName(mc.File, typeIdentity, methodKey);
             var key = (name, origin is { } o ? $"<folded:{o.Ordinal}>" : mc.Signature);
 
-            if (!byKey.TryGetValue(key, out var logical))
+            if (!byKey.TryGetValue(key, out var index))
             {
                 int? arity = origin is null ? MethodIdentity.SignatureArity(mc.Signature) : null;
-                logical = new LogicalMethod(name, typeKey, arity, origin,
-                    origin is null ? MethodSignatures.Coverage(mc.Signature) : null);
-                byKey[key] = logical;
-                order.Add(logical);
+                byKey[key] = order.Count;
+                order.Add(new LogicalMethod(name, typeKey, arity, origin,
+                    origin is null ? MethodSignatures.Coverage(mc.Signature) : null,
+                    MergeLines(null, mc.LineHits), mc.Complexity));
+                continue;
             }
 
             // Any own state-machine body makes this the origin's body, even if a lambda
             // created the group first. Never downgrade it when later entries are lambdas.
-            if (origin is { OwnBody: true }) logical.Origin = origin;
-            logical.MergeLines(mc.LineHits);
-            logical.MergeEmbeddedComplexity(mc.Complexity);
+            var prior = order[index];
+            order[index] = prior with
+            {
+                Origin = origin is { OwnBody: true } ? origin : prior.Origin,
+                Lines = MergeLines(prior.Lines, mc.LineHits),
+                EmbeddedComplexity = MaxComplexity(prior.EmbeddedComplexity, mc.Complexity)
+            };
         }
 
         return order;
@@ -464,37 +466,65 @@ public static class CrapAnalysis
     /// own, because that entry is a different, synchronous overload. Everything else stands as
     /// its own scored row rather than guessing.
     /// </summary>
-    private static void FoldSyntheticGroups(List<LogicalMethod> order)
+    private static List<LogicalMethod> FoldSyntheticGroups(List<LogicalMethod> order)
     {
-        var direct = order.Where(static l => !l.Folded).ToLookup(static l => l.Name);
+        var direct = order
+            .Select(static (method, index) => (Method: method, Index: index))
+            .Where(static item => !item.Method.Folded)
+            .ToLookup(static item => item.Method.Name);
 
-        foreach (var synthetic in order.Where(static l => l.Folded).GroupBy(static l => l.Name))
+        var updated = new List<LogicalMethod>(order);
+        var foldedAway = new HashSet<int>();
+
+        foreach (var synthetic in order
+                     .Select(static (method, index) => (Method: method, Index: index))
+                     .Where(static item => item.Method.Folded)
+                     .GroupBy(static item => item.Method.Name))
         {
             var candidates = direct[synthetic.Key].ToList();
             if (candidates.Count != 1 || synthetic.Count() != 1) continue;
 
-            var (origin, group) = (candidates[0], synthetic.First());
+            var (origin, originIndex) = candidates[0];
+            var (group, groupIndex) = synthetic.First();
             if (group.Origin!.Value.OwnBody && origin.Lines.Count > 0) continue;
 
-            origin.MergeLines(group.Lines);
-            origin.MergeEmbeddedComplexity(group.EmbeddedComplexity);
-            group.FoldedAway = true;
+            updated[originIndex] = origin with
+            {
+                Lines = MergeLines(origin.Lines, group.Lines),
+                EmbeddedComplexity = MaxComplexity(origin.EmbeddedComplexity, group.EmbeddedComplexity)
+            };
+            foldedAway.Add(groupIndex);
         }
+
+        return updated.Where((_, index) => !foldedAway.Contains(index)).ToList();
     }
 
+    private static Dictionary<int, int> MergeLines(
+        IReadOnlyDictionary<int, int>? existing, IReadOnlyDictionary<int, int> incoming)
+    {
+        var merged = existing is null ? new Dictionary<int, int>(incoming.Count) : new Dictionary<int, int>(existing);
+        foreach (var (line, hits) in incoming)
+            merged[line] = merged.TryGetValue(line, out var prior) ? Math.Max(prior, hits) : hits;
+        return merged;
+    }
+
+    private static int? MaxComplexity(int? existing, int? incoming) =>
+        incoming is { } c ? (existing is { } e ? Math.Max(e, c) : c) : existing;
+
     /// <summary>Step 3: resolve each logical method's complexity and compute its CRAP score.</summary>
-    private static (List<CrapMethod> Scored, List<CrapUnscoredMethod> Unscored) ScoreMethods(
+    private static (List<CrapMethod> Scored, List<CrapUnscoredMethod> Unscored, HashSet<int> Consumed) ScoreMethods(
         List<LogicalMethod> order,
         IReadOnlyList<CodeMetricsMember>? metricsMembers,
         MetricsIndex metricsIndex,
-        HashSet<int> consumed)
+        IReadOnlySet<int> initiallyConsumed)
     {
         var scored = new List<CrapMethod>();
         var unscored = new List<CrapUnscoredMethod>();
+        var consumed = new HashSet<int>(initiallyConsumed);
+        var propertyFiles = new Dictionary<int, string>();
 
         foreach (var logical in order)
         {
-            if (logical.FoldedAway) continue;
             var display = $"{logical.TypeKey}.{logical.Name.Method}";
 
             if (logical.Lines.Count is 0)
@@ -504,7 +534,9 @@ public static class CrapAnalysis
                 continue;
             }
 
-            var (complexity, source) = ResolveComplexity(logical, metricsIndex, consumed);
+            var (complexity, source, consumedIndex, propertyFile) = ResolveComplexity(logical, metricsIndex, consumed, propertyFiles);
+            if (consumedIndex is { } idx) consumed.Add(idx);
+            if (propertyFile is { } pf) propertyFiles[pf.Index] = pf.File;
             if (complexity is not { } comp)
             {
                 unscored.Add(new CrapUnscoredMethod(display, logical.File,
@@ -521,7 +553,7 @@ public static class CrapAnalysis
             });
         }
 
-        return (scored, unscored);
+        return (scored, unscored, consumed);
     }
 
     /// <summary>
@@ -529,7 +561,7 @@ public static class CrapAnalysis
     /// Property/field/event aggregates are complexity roll-ups with no executable coverage
     /// counterpart of their own, so their absence is not a matching failure.
     /// </summary>
-    private static List<string> CollectUnmatched(IReadOnlyList<CodeMetricsMember>? metricsMembers, HashSet<int> consumed)
+    private static List<string> CollectUnmatched(IReadOnlyList<CodeMetricsMember>? metricsMembers, IReadOnlySet<int> consumed)
     {
         var unmatched = new List<string>();
         if (metricsMembers is not null)
@@ -544,36 +576,17 @@ public static class CrapAnalysis
     /// <summary>A logical method's name: file identity key, arity-preserving type identity, method name.</summary>
     private readonly record struct MethodName(string File, string TypeIdentity, string Method);
 
-    private sealed class LogicalMethod(MethodName name, string typeKey, int? arity, SyntheticOrigin? origin, string? signature)
+    private sealed record LogicalMethod(
+        MethodName Name,
+        string TypeKey,
+        int? Arity,
+        SyntheticOrigin? Origin,
+        string? Signature,
+        IReadOnlyDictionary<int, int> Lines,
+        int? EmbeddedComplexity)
     {
-        public readonly MethodName Name = name;
-        public readonly string TypeKey = typeKey;
-        public readonly int? Arity = arity;
-        public string? Signature = signature;
-        /// <summary>Set for compiler-synthesized material; null for a method the source names directly.</summary>
-        public SyntheticOrigin? Origin = origin;
         public bool Folded => Origin is not null;
         public string File => Name.File;
-        public readonly Dictionary<int, int> Lines = new();
-        public int? EmbeddedComplexity;
-        public bool FoldedAway;
-
-        public void MergeLines(IReadOnlyDictionary<int, int> lines)
-        {
-            foreach (var (line, hits) in lines)
-                Lines[line] = Lines.TryGetValue(line, out var existing) ? Math.Max(existing, hits) : hits;
-        }
-
-        /// <summary>
-        /// Merge by <see cref="Math.Max(int, int)"/>, never by sum: a lambda or state machine folded into
-        /// its origin measures overlapping IL, and the largest per-IL-method value is the honest
-        /// whole-method bound.
-        /// </summary>
-        public void MergeEmbeddedComplexity(int? complexity)
-        {
-            if (complexity is { } c)
-                EmbeddedComplexity = EmbeddedComplexity is { } e ? Math.Max(e, c) : c;
-        }
 
         /// <summary>Coverage ratio (covered ÷ coverable lines), first known line (0 when none), and the lines with zero hits.</summary>
         public (double Coverage, int StartLine, IReadOnlyList<int> Uncovered) LineStats()
@@ -604,7 +617,6 @@ public static class CrapAnalysis
         public readonly Dictionary<(string Key, int? Arity), MetricsCandidates> ByArity = new();
         public readonly Dictionary<(string Key, string Signature), MetricsCandidates> BySignature = new();
         public readonly Dictionary<string, (int Index, int Complexity)> AccessorFallback = new(StringComparer.Ordinal);
-        public readonly Dictionary<int, string> PropertyFiles = new();
         public readonly Dictionary<string, MetricsIndex> ByFile = new(StringComparer.Ordinal);
         /// <summary>Every method and accessor row per member key, for cardinality reconciliation.</summary>
         public readonly Dictionary<string, List<int>> Rows = new(StringComparer.Ordinal);
@@ -618,10 +630,6 @@ public static class CrapAnalysis
         return new MetricsCandidates(complexity, count is 1 ? left.UniqueMember ?? right.UniqueMember : null, count,
             left.HasUnknownSignature || right.HasUnknownSignature);
     }
-
-    private static void AddCandidates<TKey>(Dictionary<TKey, MetricsCandidates> index, TKey key,
-        MetricsCandidates candidate) where TKey : notnull =>
-        index[key] = MergeCandidates(index.GetValueOrDefault(key), candidate);
 
     private static MetricsIndex IndexMetrics(IReadOnlyList<CodeMetricsMember>? members, string?[] signatures,
         bool onlyWithoutSource = false)
@@ -649,10 +657,11 @@ public static class CrapAnalysis
                     // aggregate cannot fill in, and only the measured row remains unmatched.
                     var measured = m.ExecutableLines is not 0 && m.CyclomaticComplexity >= 1;
                     var candidate = measured ? new MetricsCandidates(m.CyclomaticComplexity, i, 1, signature is null) : default;
-                    AddCandidates(target.All, key, candidate);
+                    target.All[key] = MergeCandidates(target.All.GetValueOrDefault(key), candidate);
                     if (measured) (CollectionsMarshal.GetValueRefOrAddDefault(target.Rows, key, out _) ??= []).Add(i);
-                    AddCandidates(target.ByArity, (key, m.Arity), candidate);
-                    if (signature is not null) AddCandidates(target.BySignature, (key, signature), candidate);
+                    target.ByArity[(key, m.Arity)] = MergeCandidates(target.ByArity.GetValueOrDefault((key, m.Arity)), candidate);
+                    if (signature is not null)
+                        target.BySignature[(key, signature)] = MergeCandidates(target.BySignature.GetValueOrDefault((key, signature)), candidate);
                     // The metrics display omits static/instance information for extension
                     // blocks. An inferred receiver must not prove a match for a static member.
                     break;
@@ -679,27 +688,29 @@ public static class CrapAnalysis
     /// measured the exact assembly that was covered; the metrics value fills in only when the
     /// report carries none.
     /// </summary>
-    private static (int? Complexity, CrapComplexitySource Source) ResolveComplexity(
+    private static (int? Complexity, CrapComplexitySource Source, int? ConsumedIndex, (int Index, string File)? PropertyFile) ResolveComplexity(
         LogicalMethod logical,
         MetricsIndex metricsIndex,
-        HashSet<int> consumed)
+        IReadOnlySet<int> consumed,
+        IReadOnlyDictionary<int, string> propertyFiles)
     {
-        var fromMetrics = MatchMetrics(logical, metricsIndex, consumed);
+        var (fromMetrics, consumedIndex, propertyFile) = MatchMetrics(logical, metricsIndex, consumed, propertyFiles);
 
         if (logical.EmbeddedComplexity is { } embedded)
-            return (embedded, CrapComplexitySource.CoverageReport);
+            return (embedded, CrapComplexitySource.CoverageReport, consumedIndex, propertyFile);
 
-        return (fromMetrics, CrapComplexitySource.MetricsFile);
+        return (fromMetrics, CrapComplexitySource.MetricsFile, consumedIndex, propertyFile);
     }
 
     /// <summary>
-    /// The metrics-file complexity for <paramref name="logical"/>, marking only a unique
-    /// executable candidate as matched; null when the table has no counterpart.
+    /// The metrics-file complexity for <paramref name="logical"/>, reporting any unique
+    /// executable counterpart to mark matched; null when the table has no counterpart.
     /// </summary>
-    private static int? MatchMetrics(
+    private static (int? Complexity, int? ConsumedIndex, (int Index, string File)? PropertyFile) MatchMetrics(
         LogicalMethod logical,
         MetricsIndex metricsIndex,
-        HashSet<int> consumed)
+        IReadOnlySet<int> consumed,
+        IReadOnlyDictionary<int, string> propertyFiles)
     {
         var key = $"{logical.Name.TypeIdentity}|{MethodIdentity.MetricsMemberName(logical.Name.Method)}";
         var scoped = metricsIndex.ByFile.GetValueOrDefault(PathIdentity.NormalizeRoot(logical.File));
@@ -708,10 +719,11 @@ public static class CrapAnalysis
             // Keep the conservative complexity fallback when no arity matches, but never
             // treat a provably incompatible candidate as evidence of complete coverage.
             var compatible = CompatibleMetrics(metricsIndex, key, logical.Arity, logical.Signature, logical.File);
-            if (compatible.SignatureMismatch) return null;
-            if (compatible.UniqueMember is { } index && !consumed.Add(index)) return null;
-            return compatible.Complexity ?? MergeCandidates(metricsIndex.All.GetValueOrDefault(key),
+            if (compatible.SignatureMismatch) return (null, null, null);
+            if (compatible.UniqueMember is { } index && consumed.Contains(index)) return (null, null, null);
+            var complexity = compatible.Complexity ?? MergeCandidates(metricsIndex.All.GetValueOrDefault(key),
                 scoped?.All.GetValueOrDefault(key) ?? default).Complexity;
+            return (complexity, compatible.UniqueMember, null);
         }
 
         var propertyFound = scoped is not null && scoped.AccessorFallback.TryGetValue(key, out _);
@@ -719,12 +731,10 @@ public static class CrapAnalysis
         if (propertyIndex.AccessorFallback.TryGetValue(key, out var property))
         {
             // A property roll-up can serve both accessors, but not a different file's property.
-            if (metricsIndex.PropertyFiles.TryGetValue(property.Index, out var file) && file != logical.File) return null;
-            metricsIndex.PropertyFiles[property.Index] = logical.File;
-            consumed.Add(property.Index);
-            return property.Complexity;
+            if (propertyFiles.TryGetValue(property.Index, out var file) && file != logical.File) return (null, null, null);
+            return (property.Complexity, property.Index, (property.Index, logical.File));
         }
 
-        return null;
+        return (null, null, null);
     }
 }

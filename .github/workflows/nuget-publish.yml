@@ -162,6 +162,10 @@ jobs:
         run: dotnet fallout Warnings
         env:
           CI: true
+      - name: Purity gate (ref effects --pure)
+        run: dotnet fallout Purity
+        env:
+          CI: true
 
   # Serves main's coverage badge at https://ancplua.github.io/dotcov/coverage-badge.svg, red
   # too when the gate fails. Only this job may write to Pages.

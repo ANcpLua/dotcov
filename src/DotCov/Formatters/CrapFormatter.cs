@@ -45,16 +45,16 @@ public static class CrapFormatter
         if (top is { } t && report.Methods.Count > t)
             sb.AppendLine(pen.Dim(Invariant($"... {report.Methods.Count - t} more methods below (--top {t})")));
 
-        AppendHonestyTrailers(sb, report, pen);
+        sb.Append(RenderHonestyTrailers(report, pen));
         return sb.ToString();
     }
 
     public static string FormatMarkdown(CrapReport report, CrapGateResult gate, int? top = null)
     {
         var sb = new StringBuilder();
-        AppendMarkdownHeader(sb, gate);
-        AppendMarkdownTable(sb, report, gate, top);
-        AppendMarkdownHonestyTrailers(sb, report);
+        sb.Append(RenderMarkdownHeader(gate));
+        sb.Append(RenderMarkdownTable(report, gate, top));
+        sb.Append(RenderMarkdownHonestyTrailers(report));
 
         // Backticked one-line verdict CI logs grep for — rendered here, from the same gate as
         // badge and rows, never spliced on by callers. Same shape as the check summary.
@@ -63,7 +63,7 @@ public static class CrapFormatter
         return sb.ToString();
     }
 
-    private static void AppendMarkdownHeader(StringBuilder sb, CrapGateResult gate)
+    private static string RenderMarkdownHeader(CrapGateResult gate)
     {
         var badge = gate.Outcome switch
         {
@@ -72,6 +72,7 @@ public static class CrapFormatter
             _ => " ⚠️",
         };
 
+        var sb = new StringBuilder();
         sb.AppendLine(CultureInfo.InvariantCulture, $"## CRAP Report{badge}");
         sb.AppendLine();
         sb.AppendLine(Invariant($"**Threshold:** max CRAP {gate.MaxCrap} — CRAP(m) = comp² · (1 − cov)³ + comp"));
@@ -81,13 +82,15 @@ public static class CrapFormatter
             sb.AppendLine(CultureInfo.InvariantCulture, $"> **No verdict:** {gate.Reason}.");
             sb.AppendLine();   // close the blockquote against CommonMark lazy continuation, as MarkdownFormatter does
         }
+        return sb.ToString();
     }
 
-    private static void AppendMarkdownTable(StringBuilder sb, CrapReport report, CrapGateResult gate, int? top)
+    private static string RenderMarkdownTable(CrapReport report, CrapGateResult gate, int? top)
     {
         var rows = WorstFirst(report, top);
-        if (rows.Count is 0) return;
+        if (rows.Count is 0) return "";
 
+        var sb = new StringBuilder();
         sb.AppendLine();
         sb.AppendLine("| Method | Comp | Cov % | CRAP | Location |");
         sb.AppendLine("|--------|-----:|------:|-----:|----------|");
@@ -102,10 +105,12 @@ public static class CrapFormatter
             sb.AppendLine();
             sb.AppendLine(Invariant($"_… {report.Methods.Count - t} more methods below (top {t} shown; the gate evaluates all)._"));
         }
+        return sb.ToString();
     }
 
-    private static void AppendMarkdownHonestyTrailers(StringBuilder sb, CrapReport report)
+    private static string RenderMarkdownHonestyTrailers(CrapReport report)
     {
+        var sb = new StringBuilder();
         if (report.Unscored.Count > 0)
         {
             sb.AppendLine();
@@ -123,6 +128,7 @@ public static class CrapFormatter
             foreach (var name in report.UnmatchedMetricsMembers)
                 sb.AppendLine(CultureInfo.InvariantCulture, $"- {MarkdownFormatter.Code(name)}");
         }
+        return sb.ToString();
     }
 
     /// <summary>
@@ -217,8 +223,9 @@ public static class CrapFormatter
         return ordered.ToList();
     }
 
-    private static void AppendHonestyTrailers(StringBuilder sb, CrapReport report, AnsiPen pen)
+    private static string RenderHonestyTrailers(CrapReport report, AnsiPen pen)
     {
+        var sb = new StringBuilder();
         if (report.Unscored.Count > 0)
         {
             sb.AppendLine(pen.Dim($"Unscored (no complexity source): {report.Unscored.Count}"));
@@ -232,6 +239,7 @@ public static class CrapFormatter
             foreach (var name in report.UnmatchedMetricsMembers)
                 sb.AppendLine(pen.Dim($"  {name}"));
         }
+        return sb.ToString();
     }
 
     // Failing scores round up toward the verdict so JSON never displays a failing CRAP score

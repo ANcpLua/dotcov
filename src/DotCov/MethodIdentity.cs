@@ -306,4 +306,5 @@ internal static class MethodIdentity
 /// state machine that IS its origin's body — such a method's own (kickoff) entry carries no
 /// lines, so a same-named entry WITH lines is a different overload.
 /// </summary>
+[Fprog.FunctionalCore]
 internal readonly record struct SyntheticOrigin(string Ordinal, bool OwnBody);

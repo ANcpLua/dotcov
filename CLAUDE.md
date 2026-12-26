@@ -23,6 +23,7 @@ dotnet tool restore
 dotnet fallout Test --filter 'FullyQualifiedName~DotCov.Tests.<Class>'
 dotnet fallout Coverage
 dotnet fallout Warnings
+dotnet fallout Purity
 ```
 
 - **Focused runs:** use `dotnet fallout Test --filter ...` or direct `dotnet test`
@@ -35,6 +36,10 @@ dotnet fallout Warnings
 - **Warnings (`dotnet fallout Warnings`):** runs `ref warnings --gate` in `Release`
   (MSBuild + Rider inspections under `ANcpLua.NET.Sdk`'s shared rule set). Fix
   findings at the reported line instead of suppressing them.
+- **Purity (`dotnet fallout Purity`):** runs `ref effects --pure` on `DotCov`'s 42 pure
+  core types (all domain, analysis, and non-streaming formatter types) and fails on any
+  `FP0901` suppression in `src/`; `ANcpLua.Fprog.Analyzers` (`PrivateAssets="all"`)
+  checks `[Fprog.FunctionalCore]` types during compilation.
 - Leave formatting and lint checks to CI.
 
 ## Skills

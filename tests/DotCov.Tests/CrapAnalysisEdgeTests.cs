@@ -368,6 +368,18 @@ public sealed class CrapAnalysisEdgeTests
         Assert.AreEqual(0, method.StartLine);
     }
 
+    [TestMethod]
+    public void FoldedStateMachine_SuppliesEmbeddedComplexityWhenOriginHasNone()
+    {
+        var kickoff = Method("MyApp.A", "LoadAsync", "()", complexity: null, lines: []);
+        var machine = Method("MyApp.A/<LoadAsync>d__0", "MoveNext", "()", complexity: 3, lines: [(10, 1), (11, 0)]);
+        var report = CrapAnalysis.Analyze([kickoff, machine]);
+        var method = Assert.ContainsSingle(report.Methods);
+        Assert.AreEqual("MyApp.A.LoadAsync", method.Method);
+        Assert.AreEqual(3, method.Complexity);
+        Assert.AreEqual(CrapComplexitySource.CoverageReport, method.ComplexitySource);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
     private static MethodCoverage Method(string className, string methodName, string signature, int? complexity, (int Line, int Hits)[] lines, string file = "src/A.cs")
     {

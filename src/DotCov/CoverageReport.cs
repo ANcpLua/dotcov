@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace DotCov;
 
+[Fprog.FunctionalCore]
 public readonly record struct BranchDetail(int Line, int Covered, int Total);
 
 /// <summary>
@@ -9,6 +10,7 @@ public readonly record struct BranchDetail(int Line, int Covered, int Total);
 /// an IL method, not to a source line. A null Method denotes the class summary;
 /// summaries repeat method measurements and are reconciled rather than added to them.
 /// </summary>
+[Fprog.FunctionalCore]
 public readonly record struct BranchOrigin(string Package, string Class, string? Method, string Signature);
 
 /// <summary>Branch measurements and condition identities belonging to exactly one owner.</summary>
@@ -35,6 +37,7 @@ public enum LineStatus { Miss, Partial, Hit }
 /// (CI gates, observability sinks, AI test generators) react to malformed inputs and
 /// divergent multi-job uploads without the library having to throw.
 /// </summary>
+[Fprog.FunctionalCore]
 public enum CoverageWarningKind
 {
     /// <summary>
@@ -114,6 +117,7 @@ public enum CoverageWarningKind
 /// <param name="File">Cobertura <c>filename</c> the anomaly applies to.</param>
 /// <param name="Line">Source line the anomaly applies to. Zero when the anomaly is file-scoped.</param>
 /// <param name="Detail">Human-readable context: divergent values, the raw malformed string, etc.</param>
+[Fprog.FunctionalCore]
 public readonly record struct CoverageWarning(
     CoverageWarningKind Kind,
     string File,
@@ -404,12 +408,12 @@ public readonly record struct FileCoverage(
         foreach (var (line, hits) in other.LineHits)
             mergedHits[line] = mergedHits.TryGetValue(line, out var existing) ? Math.Max(existing, hits) : hits;
 
-        var warnings = new List<CoverageWarning>();
         if (BranchesByOrigin.Count > 0 || other.BranchesByOrigin.Count > 0)
-            return (MergeOrigins(other, mergedHits, warnings), warnings);
+            return MergeOrigins(other, mergedHits);
 
-        var mergedBranches = MergeBranches(other, warnings);
-        var mergedConditions = MergeConditions(other, warnings);
+        var (mergedBranches, branchWarnings) = MergeBranches(other);
+        var (mergedConditions, conditionWarnings) = MergeConditions(other);
+        List<CoverageWarning> warnings = [.. branchWarnings, .. conditionWarnings];
 
         return (FromLineData(Path, mergedHits, mergedBranches, mergedConditions,
             MaxCounts(LineCountFloor, other.LineCountFloor),
@@ -420,9 +424,11 @@ public readonly record struct FileCoverage(
     // a file-level floor, rather than guessing that they describe an additional IL method.
     private static readonly BranchOrigin Unattributed = new("", "", null, "");
 
-    private FileCoverage MergeOrigins(FileCoverage other, Dictionary<int, int> hits, List<CoverageWarning> warnings)
+    private (FileCoverage Merged, IReadOnlyList<CoverageWarning> Warnings) MergeOrigins(
+        FileCoverage other, Dictionary<int, int> hits)
     {
         var origins = OriginData();
+        var warnings = new List<CoverageWarning>();
         foreach (var (origin, incoming) in other.OriginData())
         {
             if (origins.TryGetValue(origin, out var existing))
@@ -433,9 +439,9 @@ public readonly record struct FileCoverage(
             }
             else origins[origin] = incoming;
         }
-        return FromOrigins(Path, hits, origins,
+        return (FromOrigins(Path, hits, origins,
             MaxCounts(LineCountFloor, other.LineCountFloor),
-            MaxCounts(BranchCountFloor, other.BranchCountFloor));
+            MaxCounts(BranchCountFloor, other.BranchCountFloor)), warnings);
     }
 
     private Dictionary<BranchOrigin, BranchCoverage> OriginData() => BranchesByOrigin.Count > 0
@@ -541,8 +547,8 @@ public readonly record struct FileCoverage(
     private static (int Hit, int Total) MaxCounts((int Hit, int Total) a, (int Hit, int Total) b) =>
         (Math.Max(a.Hit, b.Hit), Math.Max(a.Total, b.Total));
 
-    /// <summary>Line-level branch union of two reports; a line whose <c>Total</c> differs adds a warning.</summary>
-    private Dictionary<int, (int Covered, int Total)> MergeBranches(FileCoverage other, List<CoverageWarning> warnings)
+    /// <summary>Line-level branch union of two reports; a line whose <c>Total</c> differs returns a warning.</summary>
+    private (Dictionary<int, (int Covered, int Total)> Branches, List<CoverageWarning> Warnings) MergeBranches(FileCoverage other)
     {
         // Branch dedup across reports: without per-branch location IDs (Cobertura's
         // `condition-coverage="n/m"` doesn't expose them), the safest defensible union is
@@ -556,6 +562,7 @@ public readonly record struct FileCoverage(
         // the outcome fold-order-dependent — an overlaid Math.Max survives a later condition-
         // identity poisoning and cannot be un-maxed.
         var mergedBranches = new Dictionary<int, (int Covered, int Total)>(RawBranchesByLine);
+        var warnings = new List<CoverageWarning>();
 
         foreach (var (line, b) in other.RawBranchesByLine)
         {
@@ -578,11 +585,11 @@ public readonly record struct FileCoverage(
             }
         }
 
-        return mergedBranches;
+        return (mergedBranches, warnings);
     }
 
     /// <summary>Per-condition union of two reports; a line whose condition numbers disagree warns and is poisoned.</summary>
-    private Dictionary<int, IReadOnlyDictionary<int, int>> MergeConditions(FileCoverage other, List<CoverageWarning> warnings)
+    private (Dictionary<int, IReadOnlyDictionary<int, int>> Conditions, List<CoverageWarning> Warnings) MergeConditions(FileCoverage other)
     {
         // Correct branch union via per-condition identity: where both reports carry condition
         // detail for a line WITH the same condition-number set, union the covered outcomes per
@@ -597,6 +604,7 @@ public readonly record struct FileCoverage(
         // a mismatched middle report would be forgotten while a later one-sided carry
         // resurrected detail, making the fold order decide the merged aggregate.
         var mergedConditions = new Dictionary<int, IReadOnlyDictionary<int, int>>();
+        var warnings = new List<CoverageWarning>();
         foreach (var (line, mine) in ConditionsByLine)
         {
             if (other.ConditionsByLine.TryGetValue(line, out var theirs))
@@ -641,7 +649,7 @@ public readonly record struct FileCoverage(
             mergedConditions[line] = theirs.Count is 0 ? PoisonedConditions : new Dictionary<int, int>(theirs);
         }
 
-        return mergedConditions;
+        return (mergedConditions, warnings);
     }
 
     /// <summary>
@@ -739,11 +747,20 @@ public readonly record struct FileCoverage(
     }
 }
 
-public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
+public sealed class CoverageReport
 {
     public static readonly CoverageReport Empty = new([]);
 
-    public IReadOnlyList<FileCoverage> Files { get; } = files;
+    private IReadOnlyList<CoverageWarning> _rawWarnings = [];
+    private IReadOnlyList<CoverageWarning> _warnings;
+
+    public CoverageReport(IReadOnlyList<FileCoverage> files)
+    {
+        Files = files;
+        _warnings = ExclusionRules.WithExternalWarning(_rawWarnings, files.Select(static f => f.Path), SourceRoots);
+    }
+
+    public IReadOnlyList<FileCoverage> Files { get; }
 
     /// <summary>
     /// Structured anomalies the parser/merger observed while producing this report.
@@ -756,11 +773,13 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
     {
         // The external-sources warning describes the files this report holds, so it is derived
         // from them, not carried: an exclusion or merge that changes the files changes it too.
-        get => _warnings ??= ExclusionRules.WithExternalWarning(field, Files.Select(static f => f.Path), SourceRoots);
-        init;
-    } = [];
-
-    private IReadOnlyList<CoverageWarning>? _warnings;
+        get => _warnings;
+        init
+        {
+            _rawWarnings = value;
+            _warnings = ExclusionRules.WithExternalWarning(_rawWarnings, Files.Select(static f => f.Path), SourceRoots);
+        }
+    }
 
     /// <summary>
     /// The <see cref="ReportInput.SourceName"/> of every document this report was parsed and
@@ -784,7 +803,15 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
     /// compares the two sides' roots to detect cross-convention identity ambiguity and unions
     /// them on the merged report.
     /// </summary>
-    public IReadOnlyList<string> SourceRoots { get; init; } = [];
+    public IReadOnlyList<string> SourceRoots
+    {
+        get => field;
+        init
+        {
+            field = value;
+            _warnings = ExclusionRules.WithExternalWarning(_rawWarnings, Files.Select(static f => f.Path), value);
+        }
+    } = [];
 
     /// <summary>
     /// Files whose identity the parse could not resolve (<see cref="FileIdentityMode.Lexical"/>
@@ -974,7 +1001,7 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
             }
         }
 
-        WarnOnAmbiguousFileIdentity(a, b, warnings);
+        warnings.AddRange(AmbiguousFileIdentityWarnings(a, b));
 
         var exclusion = a.Exclusion.Union(b.Exclusion);
 
@@ -1015,9 +1042,9 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
     /// hand-built report's unnormalized roots never fake a convention change; reordered
     /// roots still count as differing because relative filenames resolve against the first.
     /// </summary>
-    private static void WarnOnAmbiguousFileIdentity(CoverageReport a, CoverageReport b, List<CoverageWarning> warnings)
+    private static List<CoverageWarning> AmbiguousFileIdentityWarnings(CoverageReport a, CoverageReport b)
     {
-        if (!PathIdentity.RootsDiffer(a.SourceRoots, b.SourceRoots)) return;
+        if (!PathIdentity.RootsDiffer(a.SourceRoots, b.SourceRoots)) return [];
 
         var aPaths = new HashSet<string>(a.Files.Select(static f => f.Path), StringComparer.Ordinal);
         var bPaths = new HashSet<string>(b.Files.Select(static f => f.Path), StringComparer.Ordinal);
@@ -1027,6 +1054,7 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
             .GroupBy(PathIdentity.FileNameOf, StringComparer.Ordinal)
             .ToDictionary(static g => g.Key, static g => g.ToList(), StringComparer.Ordinal);
 
+        var warnings = new List<CoverageWarning>();
         var aOnly = a.Files.Select(static f => f.Path).Where(p => !bPaths.Contains(p));
         foreach (var pa in aOnly)
         {
@@ -1038,6 +1066,8 @@ public sealed class CoverageReport(IReadOnlyList<FileCoverage> files)
                     0,
                     $"'{pa}' and '{pb}' share a file name under different source roots - if they are the same file, its coverage is double-counted in the merged totals"));
         }
+
+        return warnings;
     }
 }
 
