@@ -16,14 +16,14 @@
       "rollForward": false
     },
     "reftrace": {
-      "version": "0.25.1",
+      "version": "0.26.0",
       "commands": [
         "ref"
       ],
       "rollForward": false
     },
     "ancplua.ward.cli": {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "commands": [
         "ward"
       ],
