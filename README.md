@@ -216,7 +216,7 @@ permissions:
 
 steps:
   # … checkout, setup-dotnet, and a test run writing Cobertura to TestResults/
-  - uses: ANcpLua/dotcov/.github/actions/badge@v4.8.3
+  - uses: ANcpLua/dotcov/.github/actions/badge@v4.8.4
     with:
       reports: TestResults
       min-line: 80
@@ -252,4 +252,4 @@ fallout Coverage                            # the tests plus the 100% coverage g
 fallout Warnings                            # the build and Rider's inspections report nothing
 ```
 
-[Issues](https://github.com/ANcpLua/dotcov/issues) · [Release notes](docs/releases/4.8.3.md) · [MIT](LICENSE)
+[Issues](https://github.com/ANcpLua/dotcov/issues) · [Release notes](docs/releases/4.8.4.md) · [MIT](LICENSE)
