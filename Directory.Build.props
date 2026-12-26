@@ -14,7 +14,7 @@
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->
   <PropertyGroup>
-    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.4</VersionPrefix>
+    <VersionPrefix Condition="'$(VersionPrefix)' == ''">4.8.5</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == ''">local</VersionSuffix>
     <Version Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
     <Version Condition="'$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
@@ -31,8 +31,12 @@
     <!-- The release's contract changes first, then the fixes with the direction each number moves;
          docs/releases/$(VersionPrefix).md holds the full notes. -->
     <PackageReleaseNotes>
-DotCov 4.8.4 eliminates internal argument and getter state mutation across the 42 pure domain, analysis, and text/markdown formatter types in DotCov, adds compile-time [Fprog.FunctionalCore] checks via ANcpLua.Fprog.Analyzers (PrivateAssets=all, zero consumer dependencies), and enforces the pure core in CI with `dotnet fallout Purity` (`ref effects --pure`).
-The packages still target net10.0; public APIs, CLI exit codes, and JSON schemas are unchanged from 4.8.3.
+DotCov 4.8.5 fixes 5 edge-case bugs found by a full read-only codebase audit across CodeMetrics, PathIdentity, DotCov.Tool, and DotCov.Fallout:
+- Guard CodeMetricsReader.TryAccessorName against dot-less accessor names (prevents ArgumentOutOfRangeException on bare "get" and false accessor parsing on "Foo get").
+- Normalize bare lowercase Windows drive roots ("c:") to "C:" in PathIdentity.NormalizeRoot so they match "C:\".
+- Catch NotSupportedException in DotCovCli.WriteGitHubSummary so bad GITHUB_STEP_SUMMARY paths warn without crashing.
+- Reject whitespace-only --badge-dir values before running tests/reading reports and ignore whitespace-only BadgeDirectory/JsonPath in DotCov.Fallout.
+- Track extra positional arguments separately from option names so unknown flags like --arg0 report as unknown options rather than unexpected positionals.
 Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionPrefix).md
     </PackageReleaseNotes>
   </PropertyGroup>
