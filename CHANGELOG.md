@@ -2,6 +2,11 @@
 
 Release entries are newest first; historical task entries retain their original order.
 
+## 4.8.6 — 2026-12-27
+
+- Build with `ANcpLua.NET.Sdk` 7.0.2 and `ANcpLua.Ward` 1.0.2, which absorbed `ANcpLua.Fprog.Analyzers`; library API, CLI, exit codes and JSON output are those of 4.8.5.
+- Full notes: [4.8.6](docs/releases/4.8.6.md).
+
 ## 4.8.3 — 2026-12-26
 
 - Harden CRAP/JSON rounding, Cobertura and code-metrics XML parsing, and Fallout/CLI startup-hook path handling (including best-effort cleanup when a Windows build worker still holds the temporary hook DLL open).
