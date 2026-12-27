@@ -31,7 +31,7 @@
          docs/releases/$(VersionPrefix).md holds the full notes. -->
     <PackageReleaseNotes>
 DotCov 4.8.6 is a build update; library API, CLI, exit codes and JSON schemas are those of 4.8.5.
-- Build with ANcpLua.Ward 1.0.2 through ANcpLua.NET.Sdk 7.0.2; Ward absorbed ANcpLua.Fprog.Analyzers. The compiled-in marker attribute is Ward.FunctionalCore instead of Fprog.FunctionalCore.
+- Build with ANcpLua.Ward 1.0.3 through ANcpLua.NET.Sdk 7.0.5; Ward absorbed ANcpLua.Fprog.Analyzers. The compiled-in marker attribute is Ward.FunctionalCore instead of Fprog.FunctionalCore.
 Full notes: https://github.com/ANcpLua/dotcov/blob/main/docs/releases/$(VersionPrefix).md
     </PackageReleaseNotes>
   </PropertyGroup>
