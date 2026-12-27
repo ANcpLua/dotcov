@@ -10,9 +10,8 @@ same facts for Gemini. When a fact here changes, update both files.
 
 ## Build, tests, and gates
 
-`Directory.Build.props` imports `ANcpLua.NET.Sdk` (pinned in [global.json](global.json)),
-targets `net10.0` with `LangVersion=preview`, and treats warnings as errors in every
-configuration. `ANcpLua.Ward` runs on shipping projects and is turned off in `*Tests`.
+`Directory.Build.props` imports `ANcpLua.NET.Sdk` (pinned in [global.json](global.json))
+and targets `net10.0` with `LangVersion=preview`. `ANcpLua.Ward` runs on shipping projects and is turned off in `*Tests`.
 
 Restore local tools pinned in [.config/dotnet-tools.json](.config/dotnet-tools.json)
 (`fallout`, `jb`, `ref`, `ward`), then run Fallout targets sequentially from the repo
@@ -38,8 +37,8 @@ dotnet fallout Purity
   findings at the reported line instead of suppressing them.
 - **Purity (`dotnet fallout Purity`):** runs `ref effects --pure` on `DotCov`'s 42 pure
   core types (all domain, analysis, and non-streaming formatter types) and fails on any
-  `FP0901` suppression in `src/`; `ANcpLua.Fprog.Analyzers` (`PrivateAssets="all"`)
-  checks `[Fprog.FunctionalCore]` types during compilation.
+  `WD8901` suppression in `src/`; `ANcpLua.Ward` (installed by `ANcpLua.NET.Sdk`)
+  checks `[Ward.FunctionalCore]` types during compilation.
 - Leave formatting and lint checks to CI.
 
 ## Skills

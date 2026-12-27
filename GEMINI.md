@@ -30,9 +30,8 @@ starting that work:
 
 ## Build, tests, and gates
 
-`Directory.Build.props` uses `ANcpLua.NET.Sdk` (pinned in [global.json](global.json)),
-targets `net10.0` with `LangVersion=preview`, and treats warnings as errors in every
-configuration. `ANcpLua.Ward` applies to shipping projects and is off in `*Tests`.
+`Directory.Build.props` uses `ANcpLua.NET.Sdk` (pinned in [global.json](global.json))
+and targets `net10.0` with `LangVersion=preview`. `ANcpLua.Ward` applies to shipping projects and is off in `*Tests`.
 
 Restore the tools pinned in [.config/dotnet-tools.json](.config/dotnet-tools.json)
 (`fallout`, `jb`, `ref`, `ward`), then run Fallout targets sequentially from the repo
@@ -57,8 +56,8 @@ heavy dotnet fallout Purity
   findings at the reported line rather than suppressing them.
 - **Purity (`dotnet fallout Purity`):** runs `ref effects --pure` on `DotCov`'s 42 pure
   core types (all domain, analysis, and non-streaming formatter types) and fails on any
-  `FP0901` suppression in `src/`; `ANcpLua.Fprog.Analyzers` (`PrivateAssets="all"`)
-  checks `[Fprog.FunctionalCore]` types during compilation.
+  `WD8901` suppression in `src/`; `ANcpLua.Ward` (installed by `ANcpLua.NET.Sdk`)
+  checks `[Ward.FunctionalCore]` types during compilation.
 - Leave formatting and lint checks to CI.
 
 ## Landing and CI

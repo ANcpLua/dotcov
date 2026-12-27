@@ -6,7 +6,7 @@ namespace DotCov.Formatters;
 /// Line numbers spelled as comma-separated runs, e.g. <c>21,23-24</c>: the form every format uses
 /// for uncovered lines, a fraction of the tokens a number array costs.
 /// </summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 internal static class LineRanges
 {
     internal static string Format(IEnumerable<int> lines)

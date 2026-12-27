@@ -7,7 +7,7 @@ namespace DotCov;
 /// too low", "nothing was measured", and "no threshold was set" — yet those demand opposite
 /// responses from CI, and collapsing them is how a green build comes to mean nothing.
 /// </summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public enum GateOutcome
 {
     /// <summary>Coverage was measured and cleared every threshold.</summary>
@@ -39,7 +39,7 @@ public enum GateOutcome
 /// mapping from outcome to exit code is <see cref="ExitCodes.For"/>, which a caller with another
 /// policy for <see cref="GateOutcome.NoData"/> need not use.
 /// </remarks>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct GateResult(
     GateOutcome Outcome,
     double? LineRate,

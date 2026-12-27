@@ -43,7 +43,7 @@ public readonly record struct CrapMethod(
 }
 
 /// <summary>A method that has coverage but could not be scored, and why. Listed, never dropped.</summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct CrapUnscoredMethod(string Method, string File, string Reason);
 
 /// <summary>

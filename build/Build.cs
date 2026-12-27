@@ -202,7 +202,7 @@ sealed class Build : FalloutBuild
 
     [UsedImplicitly]
     internal Target Purity => d => d
-        .Description("Fail on any side effect in DotCov's pure functional core (ref effects --pure) or FP0901 suppressions")
+        .Description("Fail on any side effect in DotCov's pure functional core (ref effects --pure) or WD8901 suppressions")
         .Executes(() =>
         {
             DotNet($"build src/DotCov/DotCov.csproj -c {Configuration}", workingDirectory: RootDirectory);
@@ -225,11 +225,11 @@ sealed class Build : FalloutBuild
         var offenders = Directory.EnumerateFiles(RootDirectory / "src", "*.cs", SearchOption.AllDirectories)
             .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(static path => File.ReadAllText(path).Contains("\"FP0901", StringComparison.Ordinal))
+            .Where(static path => File.ReadAllText(path).Contains("\"WD8901", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .ToArray();
         Assert.True(offenders.Length is 0,
-            $"FP0901 source suppression is forbidden in src/: {string.Join(", ", offenders)}");
+            $"WD8901 source suppression is forbidden in src/: {string.Join(", ", offenders)}");
     }
 
     private void RunTests(bool coverage)

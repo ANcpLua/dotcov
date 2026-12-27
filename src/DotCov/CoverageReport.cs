@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace DotCov;
 
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct BranchDetail(int Line, int Covered, int Total);
 
 /// <summary>
@@ -10,7 +10,7 @@ public readonly record struct BranchDetail(int Line, int Covered, int Total);
 /// an IL method, not to a source line. A null Method denotes the class summary;
 /// summaries repeat method measurements and are reconciled rather than added to them.
 /// </summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct BranchOrigin(string Package, string Class, string? Method, string Signature);
 
 /// <summary>Branch measurements and condition identities belonging to exactly one owner.</summary>
@@ -37,7 +37,7 @@ public enum LineStatus { Miss, Partial, Hit }
 /// (CI gates, observability sinks, AI test generators) react to malformed inputs and
 /// divergent multi-job uploads without the library having to throw.
 /// </summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public enum CoverageWarningKind
 {
     /// <summary>
@@ -117,7 +117,7 @@ public enum CoverageWarningKind
 /// <param name="File">Cobertura <c>filename</c> the anomaly applies to.</param>
 /// <param name="Line">Source line the anomaly applies to. Zero when the anomaly is file-scoped.</param>
 /// <param name="Detail">Human-readable context: divergent values, the raw malformed string, etc.</param>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct CoverageWarning(
     CoverageWarningKind Kind,
     string File,

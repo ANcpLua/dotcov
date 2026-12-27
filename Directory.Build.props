@@ -4,12 +4,11 @@
        docs/specs/shared-rule-set.md in ANcpLua/ANcpLua.NET.Sdk says what each rule asks for. -->
   <Sdk Name="ANcpLua.NET.Sdk" />
 
-  <!-- The SDK sets Nullable, ImplicitUsings, Deterministic and GenerateDocumentationFile, LangVersion latest,
-       and warnings as errors in CI and Release only. dotcov keeps preview and warnings as errors in every build. -->
+  <!-- The SDK sets Nullable, ImplicitUsings, Deterministic, GenerateDocumentationFile and LangVersion latest.
+       dotcov keeps LangVersion preview; `dotnet fallout Warnings` (ref warnings gate) gates warnings. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>preview</LangVersion>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <!-- Versioning: CI passes -p:Version=x.y.z -->

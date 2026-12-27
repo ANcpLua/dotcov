@@ -4,7 +4,7 @@ using System.Xml;
 namespace DotCov;
 
 /// <summary>Identity of one Cobertura <c>&lt;method&gt;</c> entry within a document set.</summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 internal readonly record struct MethodKey(string File, string ClassName, string MethodName, string Signature);
 
 public static partial class CoberturaParser

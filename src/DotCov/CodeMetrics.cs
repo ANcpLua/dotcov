@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace DotCov;
 
 /// <summary>What kind of member a <see cref="CodeMetricsMember"/> was read from.</summary>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public enum CodeMetricsMemberKind
 {
     /// <summary>An ordinary method, constructor, or operator.</summary>
@@ -46,7 +46,7 @@ public enum CodeMetricsMemberKind
 /// file gives none or an invalid value. Below 1 is no measurement and never scores.</param>
 /// <param name="DisplayName">The raw <c>Name</c> attribute, kept verbatim for unmatched-member listings
 /// (Visual Basic displays included).</param>
-[Fprog.FunctionalCore]
+[Ward.FunctionalCore]
 public readonly record struct CodeMetricsMember(
     string TypeName,
     string MemberName,
